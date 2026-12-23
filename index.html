@@ -26,8 +26,10 @@ header{background:var(--sun);color:#1b1a16;padding:18px 0 14px;--ink:#1b1a16;--s
 header h1{font-size:18px;font-weight:500}#total{font-size:clamp(42px,12vw,64px);font-weight:700;line-height:1.05;margin-top:12px}
 header button.main{background:#1b1a16;color:#fff}
 .seg button{border:0;background:none;padding:6px 12px}.seg button[aria-pressed=true]{background:#1b1a16;color:#fff}
+#newBar{background:#17407f;color:#fff;padding:8px 0;font-size:15px}#newBar button{color:#17407f;background:#fff;border:0}
 #demoBar{background:#1b1a16;color:#fff;padding:8px 0;font-size:15px}#demoBar button{color:#fff;background:none;border-color:#777}
 </style>
+<div id="newBar" hidden><div class="w row sp"><span>Une nouvelle version est disponible</span><button id="newGo">Mettre à jour</button></div></div>
 <div id="demoBar" hidden><div class="w row sp"><span>Démo : cartes et prix fictifs</span><button id="demoOff">Quitter la démo</button></div></div>
 <header><div class="w">
  <div class="row sp"><h1>Mon classeur</h1><button id="openSet">Réglages</button></div>
@@ -92,7 +94,7 @@ summary{cursor:pointer;min-height:44px;padding-top:10px}
  <label>Dépôt<input id="repo" placeholder="pseudo/classeur" autocomplete="off" autocapitalize="off"></label><label>Jeton GitHub<input id="tok" type="password" autocomplete="off"></label><button id="saveGh">Enregistrer et synchroniser</button><p class="soft" id="ghMsg" role="status"></p></section>
  <section><h3>Décote selon l'état</h3><p class="soft">En % du prix Near Mint. Ce sont des hypothèses de départ, à ajuster. Elles servent quand aucune donnée réelle n'existe pour la carte.</p><div class="f" id="coefs"></div><button id="saveCo">Enregistrer les décotes</button></section>
  <section><h3>Sauvegarde</h3><p class="soft">Vos cartes sont stockées dans ce navigateur. Exportez-les de temps en temps, ou pour changer d'appareil.</p><div class="row"><button id="exp">Exporter</button><button id="imp">Importer</button><input id="file" type="file" accept=".json,application/json" hidden></div></section>
- <p class="soft">Prix Cardmarket et images : TCGdex. Taux de change : Frankfurter. Appli personnelle, sans lien avec The Pokémon Company, Cardmarket ou eBay.</p></div></dialog>
+ <p class="soft">Prix Cardmarket et images : TCGdex. Taux de change : Frankfurter. Appli personnelle, sans lien avec The Pokémon Company, Cardmarket ou eBay.</p><p class="soft" id="ver"></p></div></dialog>
 
 <script>
 {
@@ -296,7 +298,9 @@ $('demoOn').onclick=()=>{real=cards;demo=true;let z=7;const rnd=()=>(z=z*16807%2
  return{uid:i+1,id:'x',name,set,num,img:'',etat:['Near Mint','Excellent','Near Mint','Good'][i],qty:i===1?3:1,buy,hist,sales:[4,19,41].map(n=>{const x=new Date(t0);x.setDate(x.getDate()-n);return{d:day(x),p:Math.round(hist[day(x)].t*(1.05+rnd()*.15)*100)/100}})}});render()};
 const ro=new ResizeObserver(()=>{if(cards.length)top_();if($('dCard').open)cchart()});ro.observe(document.body);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)boot()});
-let bl=0;async function boot(){if(Date.now()-bl<6e4)return;bl=Date.now();await pull();refresh()}
+const VER='7';$('ver').textContent='Version '+VER;
+async function fresh(){if(!location.protocol.startsWith('http'))return;try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=t.match(/const VER='(\d+)'/)?.[1];if(v&&+v>+VER){$('newBar').hidden=false;$('newGo').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch{}}
+let bl=0;async function boot(){if(Date.now()-bl<6e4)return;bl=Date.now();fresh();await pull();refresh()}
 render();boot();
 }
 </script></body></html>
