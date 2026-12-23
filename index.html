@@ -34,6 +34,7 @@ svg.ch{display:block;width:100%;touch-action:pan-y}svg text{font:13px Rubik,syst
 header{--ink:#14213a;--soft:#5a4600;--line:#e0ae00;--bg:#ffd12e;background:var(--sun);color:var(--ink);padding:calc(14px + env(safe-area-inset-top,0px)) 0 14px}
 h1{font-size:18px;font-weight:500}header .ib{background:#ffe27d;border:0;border-radius:50%}
 #total{font-size:clamp(44px,13.5vw,68px);font-weight:700;line-height:1;letter-spacing:-.025em;margin-top:6px}
+#lqB{min-height:36px;padding:4px 14px;border-radius:20px;border:1.5px solid #14213a;background:none;color:#14213a;font-size:14px;font-weight:500}#lqB[hidden]{display:none}.lqb{font-size:20px}.lqb b{font-size:56px;line-height:1;letter-spacing:-.02em}.lqg{height:12px;border-radius:6px;background:var(--panel);overflow:hidden;margin:6px 0 14px}.lqg i{display:block;height:100%;background:var(--pri);border-radius:6px}.lql{display:grid;gap:4px}.lql button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;border:0;background:none;padding:6px 0;font-weight:400;font-size:15px}.lql .im{font-size:11px}.lql small{display:block;color:var(--soft);font-size:13px}.lqv{text-align:right}.lqv b{font-size:18px}.lqh{padding-left:20px;margin:0 0 12px;display:grid;gap:8px}#lqIn section{margin-top:22px}
 #sub{margin-top:10px;gap:6px 10px}#delta{display:inline-block;background:#14213a;color:#fff;border-radius:20px;padding:3px 11px;font-size:14px;font-weight:500}
 #topChart{margin-top:8px}#ranges{display:flex;gap:4px;margin-top:4px}#ranges button{flex:1;border:0;background:none;min-height:42px;padding:4px}#ranges button[aria-pressed=true]{background:#14213a;color:#fff}
 
@@ -131,7 +132,7 @@ dialog{width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;max-height:calc(10
 <div id="demoBar" hidden><div class="w row sp"><span>Démo : cartes et prix fictifs</span><button id="demoOff">Quitter la démo</button></div></div>
 <header><div class="w">
  <div class="row sp"><h1 id="tt">Mon classeur</h1><button id="refresh" class="ib" aria-label="Actualiser les prix"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg></button></div>
- <p id="total">0,00 €</p><div class="row" id="sub"><p id="delta" hidden></p><p id="gain" class="soft"></p></div>
+ <p id="total">0,00 €</p><div class="row" id="sub"><p id="delta" hidden></p><p id="gain" class="soft"></p><button id="lqB" hidden></button></div>
  <div id="topChart"><svg class="ch" id="pf" height="190" role="img" aria-label="Évolution de la valeur de la collection"></svg>
  <div class="row seg" id="ranges"></div></div>
 </div></header>
@@ -165,6 +166,8 @@ dialog{width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;max-height:calc(10
 <dialog id="dCam" aria-label="Scanner une carte"><video id="vid" playsinline muted autoplay></video><canvas id="still" hidden></canvas><div id="frame"><span></span></div><button data-x class="ib" aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="camB"><p id="camMsg" role="status"></p><button id="shot" aria-label="Prendre la photo"></button></div></dialog>
 
 <dialog id="dCard" aria-label="Fiche de la carte"><div class="in" id="cardIn"></div></dialog>
+
+<dialog id="dLiq" aria-label="Liquidité de ma collection"><div class="in" id="lqIn"></div></dialog>
 
 <dialog id="dDex" aria-label="Fiche du Pokémon"><div class="in" id="dexIn"></div></dialog>
 
@@ -225,7 +228,7 @@ function ratios(P){const k={};for(const t of['LIGHTLY_PLAYED','MODERATELY_PLAYED
 /* ---------- robot GitHub ---------- */
 const ck=c=>c.id+'|'+(c.v||'')+(/^(en|de|es|it|pt)$/.test(c.lang)?'|'+c.lang:''),ghOk=()=>/^[\w.-]+\/[\w.-]+$/.test(gh.repo);
 async function pull(){if(demo||!ghOk()||!cards.length)return false;let j;try{j=await get('https://raw.githubusercontent.com/'+gh.repo+'/donnees/data/prices.json?t='+Date.now())}catch{return false}
- const d=day();for(const c of cards){const o=j.cards?.[ck(c)];if(!o)continue;if(o.k)c.k=o.k;for(const x in o.h||{})if(/^\d{4}-\d\d-\d\d$/.test(x))c.hist[x]={...o.h[x],...c.hist[x]};if(c.hist[d]?.t!=null)c.seen=d;if(c.hist[d]?.e!=null)c.ebSeen=d}save();render();return true}
+ activity(j.cards||{});const d=day();for(const c of cards){const o=j.cards?.[ck(c)];if(!o)continue;if(o.k)c.k=o.k;for(const x in o.h||{})if(/^\d{4}-\d\d-\d\d$/.test(x))c.hist[x]={...o.h[x],...c.hist[x]};if(c.hist[d]?.t!=null)c.seen=d;if(c.hist[d]?.e!=null)c.ebSeen=d}save();render();return true}
 let pq=Promise.resolve();function push(gone){if(demo||!gh.tok||!ghOk())return Promise.resolve(null);return pq=pq.catch(()=>{}).then(()=>push1(gone).catch(e=>{if(e.status!==409)throw e;return new Promise(r=>setTimeout(r,2500)).then(()=>push1(gone))}))}
 async function push1(gone){const u='https://api.github.com/repos/'+gh.repo+'/contents/data/cards.json',H={Authorization:'Bearer '+gh.tok,Accept:'application/vnd.github+json'};let sha,old=[];
  try{const j=await get(u+'?ref=donnees&t='+Date.now(),H);sha=j.sha;old=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\s/g,'')),c=>c.charCodeAt(0))))}catch(e){if(e.status!==404)throw e}
@@ -335,6 +338,24 @@ function groups(l,s){const cards=mine();if(!demo)for(const k of['fr','ja'])if(!S
  const all={};for(const c of cards)(all[gk(c)]??=[]).push(c);const gs=[...m.values()];
  for(const g of gs){const a=all[g.k];g.u=new Set(a.map(c=>c.id)).size;g.q=a.reduce((t,c)=>t+c.qty,0);g.v=a.reduce((t,c)=>t+(est(c)||0)*c.qty,0);g.t=demo?0:+setOf(g.k)?.cardCount?.total||0;g.d=Math.max(...a.map(c=>c.uid))}
  return gs.sort((a,b)=>s==='nom'?a.n.localeCompare(b.n,'fr'):s==='new'?b.d-a.d:b.v-a.v)}
+/* ---------- liquidité : facilité à revendre, sur 100 (40 ventes, 25 stabilité, 20 prix, 15 état) ---------- */
+const LQE={Mint:1,'Near Mint':1,Excellent:.8,Good:.55,'Light Played':.4,Played:.25,Poor:.1};
+function liq(c){const h=last(c);if(!h)return null;const a=[h.a1,h.a7,h.a30];if(a.some(x=>!(x>0)))return null;
+ const d=new Set(a.map(x=>x.toFixed(2))).size,pro=d===3?.75:d===2?.45:.15,n=c.act?.[0]||0,k=c.act?.[1]||0,w=n<4?0:Math.min(1,n/14),v=w*Math.min(1,n?k/n/.7:0)+(1-w)*pro;
+ const s=1-Math.min(1,Math.max(Math.abs(a[0]-a[2]),Math.abs(a[1]-a[2]))/a[2]/.6),p=est(c),x=p<.1?0:p<.5?.2:p<1?.45:p<2?.7:p<=150?1:p<=500?.8:.6,e=LQE[c.etat]??.5;
+ return{t:Math.min(p<.1?25:p<.5?45:100,Math.round(40*v+25*s+20*x+15*e)),v,s,x,e,p:w<1}}
+const lqN=t=>t>=70?'Facile à revendre':t>=45?'Revente moyenne':'Difficile à revendre';
+/* indice de la collection : moyenne pondérée par la valeur de chaque carte */
+function liqAll(){const l=[];let v=0,t=0,p=false;for(const c of mine()){const q=liq(c);if(!q)continue;const x=(est(c)||0)*c.qty;l.push({c,q,x});v+=x;t+=x*q.t;p||=q.p}return{l,v,p,t:v>0?Math.round(t/v):null,n:mine().length}}
+/* jours où la moyenne des ventes de la veille a changé, donc où la carte s'est vendue ; on ignore les jours où la base n'a pas bougé */
+function activity(C){const lim=day(new Date(Date.now()-30*D)),J={},N={};for(const k in C){const h=C[k].h||{},ds=Object.keys(h).filter(d=>d>=lim&&h[d].a1>0).sort();for(let i=1;i<ds.length;i++){const d=ds[i],y=h[d].a1!==h[ds[i-1]].a1;(J[d]??=[0,0])[0]++;if(y)J[d][1]++;(N[k]??=[]).push([d,y])}}
+ for(const c of cards){const l=(N[ck(c)]||[]).filter(([d])=>J[d][1]/J[d][0]>=.05);c.act=[l.length,l.filter(x=>x[1]).length]}}
+function openLiq(){const a=liqAll(),B=[['Facile',x=>x>=70],['Moyenne',x=>x>=45&&x<70],['Difficile',x=>x<45]].map(([n,f])=>{const l=a.l.filter(x=>f(x.q.t));return[n,l.length,l.reduce((t,x)=>t+x.x,0)]}),big=a.l.filter(x=>est(x.c)>=5),li=l=>l.map(x=>`<button data-lq="${+x.c.uid}">${img(x.c)}<span><b>${tag(x.c)}${esc(x.c.name)}</b><small>${esc(x.c.set)}, n° ${esc(x.c.num)}</small></span><span class="lqv"><b>${x.q.t}</b><small>${eur(est(x.c))}</small></span></button>`).join(''),up=[...big].sort((a,b)=>b.q.t-a.q.t||b.x-a.x).slice(0,5),dn=[...big].filter(x=>!up.includes(x)).sort((a,b)=>a.q.t-b.q.t||b.x-a.x).slice(0,5);
+ $('lqIn').innerHTML=`<div class="dh"><h2>Liquidité de ma collection</h2><button data-x class="ib" aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`+(a.t==null?'<p>Pas encore assez de données. Actualisez les prix, puis revenez ici.</p>':`
+ <p class="lqb"><b>${a.t}</b> sur 100</p><div class="lqg" aria-hidden="true"><i style="width:${a.t}%"></i></div><p><b>${lqN(a.t)}</b></p><p class="soft">Plus l'indice est haut, plus vos cartes devraient trouver preneur vite et près de leur cote. Chaque carte compte selon sa valeur.${a.p?' Il est encore provisoire : il s\'affine pendant 2 semaines environ, avec les relevés du robot.':''}</p>
+ <section><h3>Répartition de la valeur</h3><div class="es">${B.map(([n,k,v])=>`<div><span>${n}</span><span class="tr"><i style="width:${a.v?v/a.v*100:0}%"></i></span><b>${eur(v)}</b><small class="soft">${k} carte${k>1?'s':''}</small></div>`).join('')}</div></section>
+ ${up.length?`<section><h3>Vos cartes les plus liquides</h3><div class="lql">${li(up)}</div></section>`:''}${dn.length?`<section><h3>Les moins liquides</h3><p class="soft">Parmi vos cartes à 5 € et plus.</p><div class="lql">${li(dn)}</div></section>`:''}
+ <section><h3>Comment il est calculé</h3><ul class="soft lqh"><li><b>Ventes, 40 points :</b> la carte se vend-elle souvent sur Cardmarket ? L'appli le déduit des moyennes de vente sur 1, 7 et 30 jours.</li><li><b>Stabilité du prix, 25 points :</b> un prix régulier facilite la revente.</li><li><b>Niveau de prix, 20 points :</b> les cartes à quelques centimes se vendent mal à l'unité, et les très chères ont moins d'acheteurs.</li><li><b>État, 15 points :</b> une carte Near Mint part plus facilement.</li></ul><p class="soft">C'est une estimation faite par l'appli, pas un chiffre de Cardmarket ni une garantie de vente. ${a.l.length<a.n?`${a.n-a.l.length} fiche${a.n-a.l.length>1?'s ne sont pas comptées':' n\'est pas comptée'}, faute de moyennes de vente.`:''}</p></section>`);if(!$('dLiq').open)$('dLiq').showModal()}
 /* ---------- Pokédex ---------- */
 const GEN=[[1,151,'Kanto'],[152,251,'Johto'],[252,386,'Hoenn'],[387,493,'Sinnoh'],[494,649,'Unys'],[650,721,'Kalos'],[722,809,'Alola'],[810,905,'Galar et Hisui'],[906,1025,'Paldea']],SPR='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
 /* graphies particulières de la base de cartes */
@@ -345,7 +366,7 @@ function species(n){if(!noms)return[];spL??=[...noms.l.flatMap((x,i)=>[[i+1,' '+
  let r=spC.get(n);if(!r){let t=' '+nx(n)+' ';const o=new Set();for(const[i,k]of spL)if(t.includes(k)){o.add(i);t=t.replace(k,'  ')}if(o.has(29)||o.has(32)){const m=/♂|\bM\b|mâle/.test(n);o.delete(29);o.delete(32);o.add(m?32:29)}spC.set(n,r=[...o])}return r}
 const dexOwn=()=>{const m=new Map();for(const c of mine())for(const i of species(c.name)){if(!m.has(i))m.set(i,[]);m.get(i).push(c)}return m};
 let dexF='',dexL='fr',dexP=0,dexSeq=0,dexBack=0,dexHtml='';
-function drawDex(){$('tt').textContent='Mon Pokédex';for(const k of['tools','topChart','refresh','opts','list','status','empty','emptyW','delta','demoBar'])$(k).hidden=k!=='demoBar'||!demo;$('dex').hidden=false;
+function drawDex(){$('lqB').hidden=true;$('tt').textContent='Mon Pokédex';for(const k of['tools','topChart','refresh','opts','list','status','empty','emptyW','delta','demoBar'])$(k).hidden=k!=='demoBar'||!demo;$('dex').hidden=false;
  if(!noms){$('total').textContent='…';$('gain').textContent='';$('dl').innerHTML='<p class="soft" role="status">Chargement…</p>';dexHtml='';loadNoms().then(()=>{if(tab==='dex')drawDex()}).catch(()=>{$('dl').innerHTML='<p class="soft">Pokédex indisponible pour le moment. Vérifiez la connexion, puis revenez sur cet onglet.</p>'});return}
  const own=dexOwn(),q=nx($('dq').value),num=/^\d+$/.test(q)?+q:0,N=noms.l.length;$('total').textContent=own.size+' sur '+N;$('gain').textContent='Pokémon présents dans votre collection';
  document.querySelectorAll('#dF button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===dexF));
@@ -365,7 +386,7 @@ async function openDex(p){const my=++dexSeq,x=noms.l[p-1];dexP=p;
  const own=new Map();for(const c of cards)if(!c.wish&&lg(c)===dexL)own.set(c.id,(own.get(c.id)||0)+c.qty);const wish=new Set(cards.filter(c=>c.wish&&lg(c)===dexL).map(c=>c.id)),n=l.filter(c=>own.has(c.id)).length,B=new Map();
  l.forEach((c,i)=>{const b=bloc((dexL==='ja'?'ja:':'')+c.s);if(!B.has(b))B.set(b,[]);B.get(b).push([c,i])});
  $('dexIn').innerHTML=top+(l.length?`<p style="margin-top:14px"><b>${n?`Vous en avez ${n} sur ${l.length}`:`${l.length} carte${l.length>1?'s':''}, aucune dans votre collection`}</b></p><p class="soft">Touchez une carte pour l'ajouter${n?', ou pour ouvrir sa fiche si vous l\'avez':''}.</p>`+[...B].map(([b,v])=>`<h3>${esc(b[1])}</h3><div class="mg">${v.map(([c,i])=>`<button data-c="${i}"${own.has(c.id)?' class="has"':''}>${img({id:c.id,lang:dexL,img:c.image,num:c.localId})}${own.has(c.id)?`<span class="qt">×${own.get(c.id)}</span>`:''}<b>${esc(c.name)}</b>${esc(c.sn)}, n° ${esc(c.localId)}${wish.has(c.id)?'<br><span class="own">Dans vos envies</span>':''}</button>`).join('')}</div>`).join(''):`<p class="soft" style="margin-top:14px">Aucune carte ${dexL==='ja'?'japonaise':'française'} connue pour ce Pokémon.</p>`);$('dexIn').dataset.p=p+dexL;$('dDex').scrollTop=keep}
-$('dq').oninput=()=>drawDex();$('dF').onclick=e=>{const b=e.target.closest('[data-f]');if(b){dexF=b.dataset.f;drawDex()}};$('dl').onclick=e=>{const b=e.target.closest('[data-p]');if(b)openDex(+b.dataset.p)};
+$('lqB').onclick=openLiq;$('lqIn').addEventListener('click',e=>{const b=e.target.closest('[data-lq]');if(b)view(cards.find(c=>c.uid===+b.dataset.lq))});$('dq').oninput=()=>drawDex();$('dF').onclick=e=>{const b=e.target.closest('[data-f]');if(b){dexF=b.dataset.f;drawDex()}};$('dl').onclick=e=>{const b=e.target.closest('[data-p]');if(b)openDex(+b.dataset.p)};
 $('dexIn').addEventListener('click',e=>{const g=e.target.closest('[data-go]'),l=e.target.closest('[data-l]'),b=e.target.closest('[data-c]');if(g){$('dDex').scrollTop=0;return openDex(+g.dataset.go)}if(l){dexL=l.dataset.l;return openDex(dexP)}if(!b)return;
  const c=dexC[dexL+dexP][b.dataset.c],o=cards.find(x=>!x.wish&&x.id===c.id&&lg(x)===dexL);if(o)return view(o);if(demo)return toast('Quittez la démo pour ajouter vos cartes.');
  dexBack=dexP;$('dDex').close();setAL(dexL);clearAdd();setDest(false);$('dAdd').showModal();showCards([c],dexL,'Vérifiez la carte, puis enregistrez-la.');$('res').querySelector('[data-i="0"]')?.click()});
@@ -374,6 +395,7 @@ function render(){if(tab==='dex'){document.querySelectorAll('#tabs button').forE
  const tot=cards.reduce((s,c)=>s+(est(c)||0)*c.qty,0);$('total').textContent=eur(tot);
  const b=cards.filter(c=>c.buy!=null&&last(c)),cost=b.reduce((s,c)=>s+c.buy*c.qty,0),now=b.reduce((s,c)=>s+est(c)*c.qty,0),n=cards.reduce((s,c)=>s+c.qty,0);
  $('gain').textContent=W?(has?(n>1?`Prix estimé de vos ${n} envies`:'Prix estimé de votre envie')+(nb?`, dont ${nb} en baisse`:''):'Suivez le prix des cartes que vous voulez'):!has?'Suivez la valeur de votre collection':`${n} carte${n>1?'s':''}`+(cost?`, ${now>=cost?'+':'−'}${eur(Math.abs(now-cost))} par rapport à vos achats`:'');
+ {const q=W||!has?null:liqAll();$('lqB').hidden=q?.t==null;if(q?.t!=null)$('lqB').textContent=`Liquidité ${q.t} sur 100`}
  $('ranges').innerHTML=[[7,'7 j'],[30,'30 j'],[365,'1 an'],[0,'Tout']].map(([v,t])=>`<button data-r="${v}" aria-pressed="${v===range}">${t}</button>`).join('');
  const f=$('find').value.trim().toLowerCase(),s=$('sort').value,k={val:c=>-(est(c)||0)*c.qty,chg:c=>-(chg(c)??-1e9),new:c=>-c.uid}[s];
  const l=cards.filter(c=>(c.name+' '+c.set+' '+c.num+' '+(isF(c)?'':ln(c).n+' '+(c.on||''))).toLowerCase().includes(f)).sort(k?(a,b)=>k(a)-k(b):s==='num'?(a,b)=>(mode==='set'?0:a.set.localeCompare(b.set,'fr'))||a.num.localeCompare(b.num,'fr',{numeric:true}):(a,b)=>a.name.localeCompare(b.name,'fr'));
@@ -400,6 +422,7 @@ function view(c){if(cur!==c)opened.clear();const keep=cur===c&&$('dCard').open?$
  ${c.wish?'<button class="main" id="got">Je l\'ai ! Mettre dans ma collection</button>':''}<section class="acc">${l?`<details data-k="etat"><summary>Prix selon l'état</summary><div class="es">${ET.map(e=>{const f=fac(c,e);return`<div class="${e===c.etat?'me':''}"><span>${e}</span><span class="tr"><i style="width:${Math.min(100,f.f*100)}%"></i></span><b>${eur(l.t*f.f)}</b><small class="soft">${esc(f.s)}</small></div>`}).join('')}</div>
  <p class="soft">${c.obs?(c.obs.auto?'Estimations à partir des offres en français.':'Estimations à partir du prix que vous avez noté.'):`Estimations à partir de la cote ${mk(c)}, ${tl(c)}, tous états confondus.`}</p>
 </details>`:''}
+ ${(q=>q?`<details data-k="liq"><summary>Liquidité : ${q.t} sur 100</summary><div class="es">${[['Ventes',q.v],['Stabilité',q.s],['Prix',q.x],['État',q.e]].map(([n,v])=>`<div><span>${n}</span><span class="tr"><i style="width:${v*100}%"></i></span><b>${Math.round(v*100)} %</b></div>`).join('')}</div><p class="soft">${lqN(q.t)}${q.p?', estimation provisoire':''}. ${est(c)<.5?'Le prix très bas limite la note : ce type de carte se vend surtout par lot.':'Calculé par l\'appli à partir des moyennes de vente Cardmarket, du prix et de l\'état.'}</p></details>`:'')(liq(c))}
  <details data-k="ebay"><summary>Ventes eBay${c.sales.length?` (${c.sales.length})`:''}</summary><div class="dv"><a href="https://www.ebay.fr/sch/i.html?_nkw=${E(c)}&LH_Sold=1&LH_Complete=1&_sop=13" target="_blank" rel="noopener">Voir les dernières ventes conclues sur eBay</a>
  <form id="fv" class="f"><label>Date<input id="sD" type="date" required value="${day()}" max="${day()}"></label><label>Prix vendu (€)<input id="sP" inputmode="decimal" required></label><button style="grid-column:1/-1">Ajouter cette vente au graphique</button></form>
  ${c.sales.length?`<table>${c.sales.map((s,i)=>`<tr><td>${fd(ts(s.d),1)}</td><td>${eur(s.p)}</td><td><button data-ds="${i}">Retirer</button></td></tr>`).join('')}</table>`:''}
@@ -615,7 +638,7 @@ $('demoOn').onclick=()=>{real=cards;demo=true;let z=7;const rnd=()=>(z=z*16807%2
  return{uid:i+1,id:'x',name,set,num,img:'',etat:['Near Mint','Excellent','Near Mint','Good'][i],qty:i===1?3:1,buy,hist,sales:[4,19,41].map(n=>{const x=new Date(t0);x.setDate(x.getDate()-n);return{d:day(x),p:Math.round(hist[day(x)].t*(1.05+rnd()*.15)*100)/100}})}});Object.assign(cards[3],{wish:true,qty:1,buy:null,dp:5,tp:90,sales:[]});cards.forEach((c,i)=>c.rar=['Illustration spéciale rare','Commune','Double rare','Hyper rare'][i]);tab='mine';render()};
 const ro=new ResizeObserver(()=>{if(tab!=='dex'&&pool().length)top_();if($('dCard').open)cchart()});ro.observe(document.body);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else boot()});
-const VER='30';$('ver').textContent='Version '+VER;
+const VER='31';$('ver').textContent='Version '+VER;
 async function fresh(){if(!location.protocol.startsWith('http'))return;try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=t.match(/const VER='(\d+)'/)?.[1];if(v&&+v>+VER){$('newBar').hidden=false;$('newGo').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch{}}
 let bl=0;async function boot(){if(Date.now()-bl<6e4)return;bl=Date.now();fresh();await pull();await pullFr().catch(()=>{});await refresh();flush();sendKey().then(()=>{if(!VAL)return pullFr()}).catch(()=>{}).then(()=>{if($('dSet').open)frStatus()})}
 render();boot();
