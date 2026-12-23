@@ -315,7 +315,7 @@ $('fm').onsubmit=e=>{e.preventDefault();if(picks.size)addMany([...picks.values()
 const lacking=(all,w)=>{const h=new Set(cards.filter(c=>w||!c.wish).map(c=>c.id));return all.filter(c=>!h.has(c.id))};
 const toPick=(c,x)=>({id:c.id,lang:'fr',name:c.name,num:String(c.localId),set:x.name,img:c.image||''});
 function allBtn(){const on=!multi&&setSel&&setCards?.length&&!$('qn').value.trim()&&!$('qi').value.trim()&&$('fa').hidden,n=on?lacking(setCards,dest).length:0;$('allGo').hidden=$('allNote').hidden=!on||!n;if(!n)return;
- $('allGo').textContent=(n===setCards.length?`Ajouter toute la collection (${n})`:n>1?`Ajouter les ${n} cartes manquantes`:'Ajouter la carte manquante')+(dest?' à mes envies':'');$('allNote').textContent='En Near Mint, version normale. Modifiable ensuite carte par carte.'}
+ $('allGo').textContent=(n===setCards.length?`Ajouter toute la collection (${n})`:n>1?`Ajouter les ${n} cartes manquantes`:'Ajouter la carte manquante')+(dest?' à mes envies':'');$('allNote').textContent='En version normale, état Near Mint. L\'état se modifie ensuite dans chaque fiche.'}
 $('allGo').onclick=()=>addMany(lacking(setCards,dest).map(c=>toPick(c,setSel)),'','Near Mint',20000);
 async function addMany(list,v,etat,ms){const t=Date.now(),neu=[],plus=[];let dup=0;if(!list.length)return;tab=dest?'wish':'mine';
  for(const p of list){const o=cards.find(c=>!!c.wish===dest&&c.id===p.id&&(c.v||'')===v&&c.etat===etat);if(o&&dest)dup++;else if(o){o.qty++;plus.push(o)}else neu.push({uid:t+neu.length,...p,v,etat,qty:1,buy:null,hist:{},sales:[],...(dest?{wish:true,dp:10,tp:null}:{})})}
