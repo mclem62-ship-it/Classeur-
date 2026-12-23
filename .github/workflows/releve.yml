@@ -10,18 +10,20 @@ jobs:
         with: { ref: donnees }
       - run: |
           cat > /tmp/d.mjs <<'EOF'
-          const g = async p => { for (let i = 0; i < 3; i++) try { const r = await fetch('https://api.tcgdex.net/v2/' + p); if (r.ok) return await r.json(); if (r.status === 404) return {}; } catch {} return {}; };
-          const hd = async u => { try { const r = await fetch(u, { method: 'HEAD' }); return r.status + ':' + (r.headers.get('etag') || '').slice(0, 14) + ':' + r.headers.get('content-length'); } catch { return 'ERR'; } };
-          const S = 'https://images.scrydex.com/pokemon/';
-          for (const j of ['zzz-1', 'sv4-9999', 'mep-999']) console.log('DIAG junk', j, await hd(S + j + '/small'));
-          const sid = i => i.replace(/^(sv|me|swsh|sm|xy|bw)0*(\d)/, '$1$2').replace('.', 'pt');
-          const sets = (await g('fr/sets')).filter(x => !/^[A-Z]/.test(x.id)); let T = 0, M = 0;
-          for (const x of sets) {
-            const f = (await g('fr/sets/' + encodeURIComponent(x.id))), c = f.cards || [], m = c.filter(k => !k.image); T += c.length; M += m.length; if (!m.length) continue;
-            const e = (await g('en/sets/' + encodeURIComponent(x.id))), E = Object.fromEntries((e.cards || []).filter(k => k.image).map(k => [k.localId, k.image])), r = m.filter(k => !E[k.localId]);
-            const smp = r.length ? r : m, t = [smp[0], smp.at(-1)], o = []; for (const k of t) o.push(k.localId + '=' + await hd(S + sid(x.id) + '-' + k.localId.replace(/^0+(?=.)/, '') + '/small'));
-            console.log('DIAG', x.id, '|', x.name, '|', c.length, 'sansFR', m.length, 'resteSansEN', r.length, '|', f.serie?.id, sid(x.id), o.join(' '), r.length && r.length < 6 ? r.map(k => k.localId).join() : '');
+          const js = async u => { for (let i = 0; i < 3; i++) try { const r = await fetch(u); if (r.ok) return await r.json(); if (r.status === 404) return null; } catch {} return null; };
+          const g = p => js('https://api.tcgdex.net/v2/' + p), S = 'https://images.scrydex.com/pokemon/';
+          const pool = async (l, f) => { const o = []; let i = 0; await Promise.all(Array.from({ length: 8 }, async () => { while (i < l.length) { const k = i++; o[k] = await f(l[k]); } })); return o; };
+          const has = async u => { try { const r = await fetch(u, { method: 'HEAD' }); return r.ok && !(r.headers.get('etag') || '').includes('cfl2loWl84E'); } catch { return false; } };
+          const nn = x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+          const C = { basep: 'basep', ecard2: 'ecard2', np: 'np', 'tk-ex-latio': 'tk1b', 'tk-ex-latia': 'tk1a', exu: 'ex10', 'tk-ex-p': 'tk2a', 'tk-ex-m': 'tk2b', dpp: 'dpp', dp1: 'dp1', dp2: 'dp2', dp4: 'dp4', dp5: 'dp5', dp6: 'dp6', dp7: 'dp7', hgss1: 'hgss1', hgss2: 'hgss2', hgss3: 'hgss3', hgss4: 'hgss4', hgssp: 'hsp', col1: 'col1', '2011bw': 'mcd11', '2012bw': 'mcd12', '2013bw': 'mcd13', '2014xy': 'mcd14', '2015xy': 'mcd15', '2016xy': 'mcd16', '2017sm': 'mcd17', '2018sm-fr': 'mcd18', '2019sm-fr': 'mcd19', '2021swsh': 'mcd21', '2022swsh': 'mcd22', '2023sv': 'mcd23', '2024sv': 'mcd24', xyp: 'xyp', smp: 'smp', 'sm3.5': 'sm35', 'sm7.5': 'sm75', det1: 'det1', sm10: 'sm10', sm11: 'sm11', sm115: 'sm115', sma: 'sma', swshp: 'swshp', 'swsh4.5sv': 'swsh45sv', cel25: 'cel25', cel25cc: 'cel25c', swsh9tg: 'swsh9tg', swsh10tg: 'swsh10tg', swsh11tg: 'swsh11tg', swsh12tg: 'swsh12tg', 'swsh12.5gg': 'swsh12pt5gg', svp: 'svp', sve: 'sve', mee: 'mee', mep: 'mep' };
+          for (const [t, s] of Object.entries(C)) {
+            const f = (await g('fr/sets/' + t)), e = await g('en/sets/' + t), E = Object.fromEntries((e?.cards || []).map(c => [c.localId, c])), m = (f?.cards || []).filter(c => !c.image);
+            const d = await js(`https://raw.githubusercontent.com/PokemonTCG/pokemon-tcg-data/master/cards/en/${s}.json`), D = d && Object.fromEntries(d.map(c => [c.id.slice(s.length + 1), c.name]));
+            const r = await pool(m, async c => { const n = c.localId.replace(/^([A-Z]*?)0+(?=\d)/, (_, p) => /^(H|)$/.test(p) ? p : _), en = E[c.localId], w = D?.[n]; return { l: c.localId, n, en: en?.image ? await has(en.image + '/low.webp') : false, u: en?.image, sc: await has(S + s + '-' + encodeURIComponent(n) + '/small'), nm: !D ? 'nodata' : !w ? 'absent' : !en ? 'sansnomEN' : nn(w) === nn(en.name) ? 'ok' : 'DIFF(' + en.name + '/' + w + ')' }; });
+            const cnt = {}; for (const x of r) { const k = x.nm.replace(/\(.*/, ''); cnt[k] = (cnt[k] || 0) + 1; }
+            const bad = r.filter(x => !x.sc).map(x => x.l), badE = r.filter(x => !x.en).map(x => x.l), df = r.filter(x => /DIFF/.test(x.nm)).map(x => x.l + x.nm);
+            console.log('DIAG', t, s, 'n', m.length, '| EN ok', r.filter(x => x.en).length, '| SC ok', r.filter(x => x.sc).length, JSON.stringify(cnt), '| SCko', bad.length > 25 ? bad.length : bad.join(), '| ENko', badE.length > 25 ? badE.length : badE.join(), '|', df.slice(0, 6).join(';'), '|', r.find(x => x.u)?.u || '');
+            if (t === 'cel25cc') console.log('DIAG CC', (f.cards || []).map(c => c.localId + '=' + (E[c.localId]?.name || c.name)).join(';'), '##', d?.map(c => c.id + '=' + c.name).join(';'));
           }
-          console.log('DIAG total', T, 'sans image', M);
           EOF
           node /tmp/d.mjs
