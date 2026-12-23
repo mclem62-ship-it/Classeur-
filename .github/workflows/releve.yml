@@ -11,14 +11,13 @@ jobs:
       - run: |
           cat > /tmp/d.mjs <<'EOF'
           const js = async u => { for (let i = 0; i < 3; i++) try { const r = await fetch('https://api.tcgdex.net/v2/' + u); if (r.ok) return await r.json(); if (r.status === 404) return null; } catch {} return null; };
-          const has = async u => { for (let i = 0; i < 2; i++) try { const r = await fetch(u, { method: 'HEAD' }); return r.ok && !(r.headers.get('etag') || '').includes('cfl2loWl84E'); } catch {} return false; };
-          const q = await js('ja/cards?name=' + encodeURIComponent('ピカチュウ')); console.log('DIAG Q', q?.length, JSON.stringify(q?.slice(-3)));
-          const z = await js('ja/cards?name=Zubat'); console.log('DIAG Q2', z?.length, JSON.stringify(z?.slice(0, 2)));
-          const sets = await js('ja/sets'); console.log('DIAG S', JSON.stringify(sets.filter(x => /^(SV2a|S6a|S8b|PMCG1|A1|P-A)$/.test(x.id))));
-          const all = [];
-          for (const x of sets) { const c = (await js('ja/sets/' + encodeURIComponent(x.id)))?.cards || []; all.push(...c.map(k => [k.id, k.name])); const m = c.filter(k => !k.image); if (!m.length) continue; const s = x.id.toLowerCase() + '_ja-'; const ko = []; let i = 0, ok = 0;
-            await Promise.all(Array.from({ length: 8 }, async () => { while (i < m.length) { const k = m[i++]; (await has('https://images.scrydex.com/pokemon/' + s + String(k.localId).replace(/^0+(?=.)/, '') + '/small')) ? ok++ : ko.push(k.localId); } }));
-            console.log('DIAG I', x.id, 'sans', m.length, 'scrydex', ok, 'ko', ko.length > 14 ? ko.length : ko.sort().join()); }
-          console.log('DIAG N', JSON.stringify(all.filter(([i]) => !/^(PMCG|neo|VS|web)/.test(i)).filter((_, i) => i % 40 === 0).slice(0, 260)));
+          const et = async u => { for (let i = 0; i < 2; i++) try { const r = await fetch(u, { method: 'HEAD' }); return r.ok ? (r.headers.get('etag') || 'none') : 'ko'; } catch {} return 'ko'; };
+          const S = 'https://images.scrydex.com/pokemon/';
+          for (const p of ['', '&pagination:page=1&pagination:itemsPerPage=1000', '&pagination:page=2&pagination:itemsPerPage=100']) { const q = await js('ja/cards?name=' + encodeURIComponent('ピカチュウ') + p); console.log('DIAG Q', p, q?.length); }
+          const E = {}; console.log('DIAG junk', await et(S + 's8b_ja-9999/small'), await et(S + 'zzz_ja-1/small'));
+          for (const x of await js('ja/sets')) { const m = ((await js('ja/sets/' + encodeURIComponent(x.id)))?.cards || []).filter(k => !k.image), s = x.id.toLowerCase() + '_ja-'; let i = 0;
+            await Promise.all(Array.from({ length: 8 }, async () => { while (i < m.length) { const k = m[i++], e = await et(S + s + String(k.localId).replace(/^0+(?=.)/, '') + '/small'); (E[e] ??= []).push([x.id, k.localId]); } })); }
+          const bad = Object.entries(E).filter(([, l]) => l.length > 3); for (const [e, l] of bad) { const c = {}; for (const [s, n] of l) (c[s] ??= []).push(n); console.log('DIAG B', e, l.length, Object.entries(c).map(([s, n]) => s + ':' + (n.length > 12 ? n.length : n.sort().join('/'))).join(' ')); }
+          const good = {}; for (const [, l] of Object.entries(E).filter(([, l]) => l.length <= 3)) for (const [s] of l) good[s] = (good[s] || 0) + 1; console.log('DIAG G', JSON.stringify(good));
           EOF
           node /tmp/d.mjs
