@@ -11,10 +11,14 @@ jobs:
       - run: |
           cat > /tmp/d.mjs <<'EOF'
           const js = async u => { for (let i = 0; i < 3; i++) try { const r = await fetch('https://api.tcgdex.net/v2/' + u); if (r.ok) return await r.json(); if (r.status === 404) return null; } catch {} return null; };
-          for (const L of ['en', 'de', 'es', 'it', 'pt', 'ja', 'ko', 'zh-tw', 'zh-cn']) { const s = await js(L + '/sets') || []; let n = 0, m = 0, p = 0, t = 0, d = []; const rows = [];
-            for (const x of s) { const f = await js(L + '/sets/' + encodeURIComponent(x.id)), c = f?.cards || [], i = c.filter(k => k.image).length; n += c.length; m += i; rows.push([x.id, x.name, f?.serie?.id, f?.releaseDate, x.cardCount?.official, c.length, i]);
-              if (L === 'ja' && c.length && f?.serie?.id !== 'tcgp') { const q = await js('ja/cards/' + encodeURIComponent(c[Math.floor(c.length / 2)].id)); t++; const cm = q?.pricing?.cardmarket; if (cm?.trend || cm?.avg || cm?.['trend-holo']) { p++; } rows.at(-1).push(cm ? (cm.trend ?? cm.avg ?? cm['trend-holo'] ?? 'nul') + '€ id' + cm.idProduct : 'sansprix', c[0].id, c[0].name, c[0].image || ''); } }
-            console.log('DIAG', L, 'series', s.length, 'cartes', n, 'images', m, L === 'ja' ? 'echantillon prix ' + p + '/' + t : '');
-            if (L === 'ja') for (const r of rows) console.log('DIAG JA', r.join(' | ')); }
+          const has = async u => { for (let i = 0; i < 2; i++) try { const r = await fetch(u, { method: 'HEAD' }); return r.ok && !(r.headers.get('etag') || '').includes('cfl2loWl84E'); } catch {} return false; };
+          const q = await js('ja/cards?name=' + encodeURIComponent('ピカチュウ')); console.log('DIAG Q', q?.length, JSON.stringify(q?.slice(-3)));
+          const z = await js('ja/cards?name=Zubat'); console.log('DIAG Q2', z?.length, JSON.stringify(z?.slice(0, 2)));
+          const sets = await js('ja/sets'); console.log('DIAG S', JSON.stringify(sets.filter(x => /^(SV2a|S6a|S8b|PMCG1|A1|P-A)$/.test(x.id))));
+          const all = [];
+          for (const x of sets) { const c = (await js('ja/sets/' + encodeURIComponent(x.id)))?.cards || []; all.push(...c.map(k => [k.id, k.name])); const m = c.filter(k => !k.image); if (!m.length) continue; const s = x.id.toLowerCase() + '_ja-'; const ko = []; let i = 0, ok = 0;
+            await Promise.all(Array.from({ length: 8 }, async () => { while (i < m.length) { const k = m[i++]; (await has('https://images.scrydex.com/pokemon/' + s + String(k.localId).replace(/^0+(?=.)/, '') + '/small')) ? ok++ : ko.push(k.localId); } }));
+            console.log('DIAG I', x.id, 'sans', m.length, 'scrydex', ok, 'ko', ko.length > 14 ? ko.length : ko.sort().join()); }
+          console.log('DIAG N', JSON.stringify(all.filter(([i]) => !/^(PMCG|neo|VS|web)/.test(i)).filter((_, i) => i % 40 === 0).slice(0, 260)));
           EOF
           node /tmp/d.mjs
