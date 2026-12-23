@@ -274,10 +274,12 @@ function chart(svg,S,o={}){const W=svg.clientWidth,H=+svg.getAttribute('height')
  svg.onpointerleave=()=>g.innerHTML=''}
 
 /* ---------- vues ---------- */
-const img=c=>c.img?`<img class="im" loading="lazy" alt="" src="${esc(c.img)}/low.webp">`:`<span class="im">${esc(c.num)}</span>`;
+// Collection Classique des 30 ans : pas encore d'images chez TCGdex, donc visuels anglais de Scrydex
+const CC='4,5,11,11g,18,19,25,33,41,43,47,50,57,58,69,85,89,94,99,100,101,106p,106m,106,108,114,123,138,149,203'.split(','),alt=c=>{const m=/^30th-c-(\d+)$/.exec(c.id||''),n=m&&CC[m[1]-1];return n?'https://images.scrydex.com/pokemon/me55c-'+n:''};
+const img=c=>c.img?`<img class="im" loading="lazy" alt="" src="${esc(c.img)}/low.webp">`:alt(c)?`<img class="im" loading="lazy" alt="" src="${alt(c)}/small">`:`<span class="im">${esc(c.num)}</span>`;
 // image qui ne charge pas : un nouvel essai, puis le numéro à la place
 document.addEventListener('error',e=>{const i=e.target;if(i.tagName!=='IMG'||!i.classList.contains('im'))return;if(!i.dataset.r){i.dataset.r=1;const u=i.src;setTimeout(()=>{if(i.isConnected)i.src=u+'?r=1'},1500);return}const t=document.createElement('span');t.className='im';t.textContent='Image indisponible';i.replaceWith(t)},true);
-const big=c=>c.img?`<img class="im" alt="" src="${esc(c.img)}/high.webp">`:img(c);
+const big=c=>c.img?`<img class="im" alt="" src="${esc(c.img)}/high.webp">`:alt(c)?`<img class="im" alt="" src="${alt(c)}/large">`:img(c);
 function pf(){const cards=pool();const ds=[...new Set(cards.flatMap(days))].sort(),l={};return ds.map(d=>{let s=0;cards.forEach((c,i)=>{const v=c.hist[d]?.t;if(v!=null)l[i]=v;s+=(l[i]||0)*c.qty*fac(c).f});return{x:ts(d),y:s}})}
 function top_(){$('pf').setAttribute('height',innerWidth<600?118:200);const p=cut(pf());chart($('pf'),[{n:'Valeur',c:'#14213a',p}],{bg:'#ffd12e',area:1});const v=p.length>1?pct(p[0].y,p.at(-1).y):null;$('delta').hidden=v==null;if(v!=null)$('delta').textContent=(v>=0?'▲ ':'▼ ')+sp(v)+' '+({7:'en 7 jours',30:'en 30 jours',365:'en 1 an',0:'depuis le début'})[range]}
 let modeS='flat',lay='grid',shut=new Set(),askSets=false;try{const o=JSON.parse(localStorage.getItem('classeur.vue')||'{}');if(o.mode==='set')modeS='set';if(o.lay==='list')lay='list';shut=new Set(o.shut||[])}catch{}
@@ -289,7 +291,7 @@ function missing(g,f){if(!g.t)return'';const all=setCache[g.k],own=new Set(mine(
  if(!n)return'<p class="done">Collection complète</p>';const on=missOn.has(g.k),k=esc(g.k);
  let h=`<button class="mt" data-miss="${k}" aria-expanded="${on}">${on?'Masquer les cartes manquantes':n>1?`Voir les ${n} cartes manquantes`:'Voir la carte manquante'}</button>`;
  if(!on)return h;if(!m)return h+`<p class="soft mw" role="status">${missErr.has(g.k)?'Liste indisponible pour le moment. Réessayez plus tard.':'Chargement…'}</p>`;if(f)m=m.filter(c=>norm(c.name+' '+c.localId).includes(norm(f)));
- return h+(m.length?`<p class="soft mw">Il vous en manque ${n}. Touchez une carte pour l'ajouter.</p>${!f&&n>1?`<button class="mt" data-all="${k}">Ajouter ces ${n} cartes d'un coup</button>`:''}<div class="mg">${m.map(c=>`<button data-add="${esc(c.id)}" data-in="${k}">${img({img:c.image,num:c.localId})}<b>${esc(c.name)}</b>n° ${esc(c.localId)}</button>`).join('')}</div>`:'<p class="soft mw">Aucune carte manquante ne correspond au filtre.</p>')}
+ return h+(m.length?`<p class="soft mw">Il vous en manque ${n}. Touchez une carte pour l'ajouter.</p>${!f&&n>1?`<button class="mt" data-all="${k}">Ajouter ces ${n} cartes d'un coup</button>`:''}<div class="mg">${m.map(c=>`<button data-add="${esc(c.id)}" data-in="${k}">${img({id:c.id,img:c.image,num:c.localId})}<b>${esc(c.name)}</b>n° ${esc(c.localId)}</button>`).join('')}</div>`:'<p class="soft mw">Aucune carte manquante ne correspond au filtre.</p>')}
 async function toggleMiss(k){if(missOn.delete(k))return render();missOn.add(k);missErr.delete(k);render();if(setCache[k])return;
  try{setCache[k]=(await get(API+'fr/sets/'+encodeURIComponent(k))).cards||[];if(!setCache[k].length){delete setCache[k];missErr.add(k)}}catch{missErr.add(k)}render()}
 async function addFrom(k,id){const c=setCache[k]?.find(c=>c.id===id),x=sets?.find(x=>x.id===k);if(!c||!x)return;clearAdd();setSel=x;setCards=setCache[k];$('qs').value=x.name;$('qi').value=c.localId;$('fs').classList.add('on');setDest(false);$('dAdd').showModal();await search();const i=shown.findIndex(c=>c.id===id);if(i>=0)$('res').querySelector(`[data-i="${i}"]`)?.click()}
@@ -518,7 +520,7 @@ $('demoOn').onclick=()=>{real=cards;demo=true;let z=7;const rnd=()=>(z=z*16807%2
  return{uid:i+1,id:'x',name,set,num,img:'',etat:['Near Mint','Excellent','Near Mint','Good'][i],qty:i===1?3:1,buy,hist,sales:[4,19,41].map(n=>{const x=new Date(t0);x.setDate(x.getDate()-n);return{d:day(x),p:Math.round(hist[day(x)].t*(1.05+rnd()*.15)*100)/100}})}});Object.assign(cards[3],{wish:true,qty:1,buy:null,dp:5,tp:90,sales:[]});cards.forEach((c,i)=>c.rar=['Illustration spéciale rare','Commune','Double rare','Hyper rare'][i]);tab='mine';render()};
 const ro=new ResizeObserver(()=>{if(pool().length)top_();if($('dCard').open)cchart()});ro.observe(document.body);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else boot()});
-const VER='21';$('ver').textContent='Version '+VER;
+const VER='22';$('ver').textContent='Version '+VER;
 async function fresh(){if(!location.protocol.startsWith('http'))return;try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=t.match(/const VER='(\d+)'/)?.[1];if(v&&+v>+VER){$('newBar').hidden=false;$('newGo').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch{}}
 let bl=0;async function boot(){if(Date.now()-bl<6e4)return;bl=Date.now();fresh();await pull();await pullFr().catch(()=>{});await refresh();flush();sendKey().then(()=>{if(!VAL)return pullFr()}).catch(()=>{}).then(()=>{if($('dSet').open)frStatus()})}
 render();boot();

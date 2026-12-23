@@ -114,7 +114,7 @@ jobs:
               }
             };
             const norm = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), n0 = x => norm(String(x).split('/')[0]).replace(/ /g, '').replace(/^0+(?=.)/, '');
-            const alike = (a, b) => { const g = x => { x = norm(x).replace(/ /g, ''); return [...Array(Math.max(0, x.length - 1))].map((_, i) => x.slice(i, i + 2)); }, A = g(a), B = g(b), n = A.length + B.length; let h = 0; for (const x of B) { const i = A.indexOf(x); if (i >= 0) { h++; A.splice(i, 1); } } return n ? 2 * h / n : 0; };
+            const alike = (a, b) => { if (norm(a) && norm(a) === norm(b)) return 1; const g = x => { x = norm(x).replace(/ /g, ''); return [...Array(Math.max(0, x.length - 1))].map((_, i) => x.slice(i, i + 2)); }, A = g(a), B = g(b), n = A.length + B.length; let h = 0; for (const x of B) { const i = A.indexOf(x); if (i >= 0) { h++; A.splice(i, 1); } } return n ? 2 * h / n : 0; };
             // Offre gratuite : 250 cartes différentes par mois, mais une carte déjà lue peut être relue sans compter.
             // Chaque jour : les envies et les cartes à 20 € ou plus. Une fois par mois : les autres, la plus ancienne lecture d'abord.
             const back = n => new Date(Date.parse(today) - n * 864e5).toISOString().slice(0, 10), month = back(30);
@@ -157,16 +157,17 @@ jobs:
             F.e ??= {}; if (F.n?.d !== today) F.n = { d: today, c: 0 };
             // séries dont le nom diffère chez Valo
             const ALIAS = { '30th': '30e Anniversaire', '30th-c': '30e Anniversaire', swshp: 'Promos Épée et Bouclier', svp: 'Promos Écarlate et Violet', smp: 'Promos Soleil et Lune', xyp: 'Promos XY', bwp: 'Promos Noir et Blanc', mep: 'Promos Méga-Évolution' };
+            const ORIG = [4, 5, 11, 11, 18, 19, 25, 33, 41, 43, 47, 50, 57, 58, 69, 85, 89, 94, 99, 100, 101, 106, 106, 106, 108, 114, 123, 138, 149, 203]; // Collection Classique : numéros d'origine de 001 à 030
             const code = id => id.slice(0, id.lastIndexOf('-')), promo = id => /^Promos/.test(ALIAS[code(id)] || ''), digits = x => n0(x).replace(/^[a-z]+0*(?=\d)/, '');
             if (F.v !== 2) { for (const id of Object.keys(F.t)) if (ALIAS[code(id)]) delete F.t[id]; F.n.c = Math.min(F.n.c, 35); F.v = 2; }
-            if (F.v === 2) { for (const id of Object.keys(F.t)) if (promo(id)) delete F.t[id]; F.v = 3; }
+            if (F.v < 4) { for (const id of Object.keys(F.t)) if (promo(id) || code(id) === '30th-c') delete F.t[id]; F.v = 4; }
             let left = process.env.GITHUB_EVENT_NAME === 'push' ? 5 : 60; // un ajout de carte doit rester rapide
             try {
               await prices(top.filter(x => F.c[x] && F.c[x].s !== today));
               const pick = (l, m, id) => {
                 l = l.filter(x => (x.language || 'fr') === 'fr');
-                if (code(id) === '30th-c') { // Collection Classique : numéros d'origine (« BS 58 »), donc par nom, s'il n'y a qu'une possibilité
-                  const c = l.filter(x => /^[a-z]+ ?\d+$/i.test(String(x.printed_number || x.number).split('/')[0].trim()) && alike(x.name, m.name) > .8);
+                if (code(id) === '30th-c') { // numéros d'origine (« BS 58 »), à une seule possibilité
+                  const c = l.filter(x => { const n = String(x.printed_number || x.number).split('/')[0].trim().match(/^[a-z]+ ?(\d+)$/i); return n && +n[1] === ORIG[+m.num - 1] && alike(x.name, m.name) > .5; });
                   return c.length === 1 ? c : [];
                 }
                 const same = promo(id) ? (a, b) => digits(a) === digits(b) : (a, b) => n0(a) === n0(b);
@@ -183,7 +184,7 @@ jobs:
                 }
                 F.n.c++;
                 if (F.e[ek]) {
-                  const q = promo(id) ? (String(m.num).match(/\d+$/) || [m.name])[0] : code(id) === '30th' && +m.num >= 10 ? String(+m.num) : m.name.slice(0, 80);
+                  const q = code(id) === '30th-c' && ORIG[+m.num - 1] >= 10 ? String(ORIG[+m.num - 1]) : promo(id) ? (String(m.num).match(/\d+$/) || [m.name])[0] : code(id) === '30th' && +m.num >= 10 ? String(+m.num) : m.name.slice(0, 80);
                   const l = (await api('/cards?' + new URLSearchParams({ game: 'pokemon', language: 'fr', edition_id: F.e[ek], q, page_size: 10 }))).items || []; seen(l.map(x => x.card_id));
                   hit = pick(l, m, id)[0];
                 } else {
