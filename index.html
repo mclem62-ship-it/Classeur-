@@ -41,6 +41,8 @@ header button.main{background:#1b1a16;color:#fff}
 
 <style>
 main.w{padding-top:22px;padding-bottom:90px}#bar{margin-bottom:8px}#tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,150px);gap:10px;margin:14px 0}
+.sg{gap:0;margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:3px;flex-wrap:nowrap;max-width:420px}.sg button{flex:1;border:0;background:none;padding:6px 8px}.sg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#list.by{display:block}.g{border-bottom:1px solid var(--line)}.g>summary{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:2px 6px;align-items:center;list-style:none;padding:14px 0}.g>summary::-webkit-details-marker{display:none}.g>summary::before{content:"";width:9px;height:9px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}.g[open]>summary::before{transform:rotate(45deg)}.g summary small{grid-column:2/-1;font-weight:400;font-size:14px;color:var(--soft)}.g .bar{grid-column:2/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.g .bar i{display:block;height:100%;background:var(--cm)}.g .gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:0 28px;padding-bottom:10px}.g .c:last-child{border-bottom:0}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:0 28px}
 .c{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0;width:100%;background:none;font-weight:400}
 .im{width:100%;aspect-ratio:63/88;border-radius:4px;background:var(--panel);border:1px solid var(--line);object-fit:cover;display:grid;place-items:center;font-size:13px;color:var(--soft);overflow:hidden}
@@ -51,7 +53,8 @@ main.w{padding-top:22px;padding-bottom:90px}#bar{margin-bottom:8px}#tools{displa
 <main class="w">
  <div id="bar" class="row sp"><h2>Mes cartes</h2><div class="row"><button id="refresh">Actualiser</button><button class="main" id="openAdd">Ajouter</button></div></div>
  <p class="soft" id="status" role="status"></p>
- <div id="tools"><input id="find" type="search" placeholder="Filtrer mes cartes" aria-label="Filtrer mes cartes"><select id="sort" aria-label="Trier"><option value="val">Valeur</option><option value="chg">Évolution</option><option value="nom">Nom</option><option value="new">Ajout récent</option></select></div>
+ <div class="row sg" id="mode" role="group" aria-label="Affichage des cartes"><button data-m="flat">À la suite</button><button data-m="set">Par collection</button></div>
+ <div id="tools"><input id="find" type="search" placeholder="Filtrer mes cartes" aria-label="Filtrer mes cartes"><select id="sort" aria-label="Trier"><option value="val">Valeur</option><option value="chg">Évolution</option><option value="nom">Nom</option><option value="num">Numéro</option><option value="new">Ajout récent</option></select></div>
  <div id="list"></div>
  <div id="empty"><h2>Votre classeur est vide</h2><p>Cherchez une carte par son nom et son numéro. Son prix Cardmarket est relevé à l'ajout, puis une fois par jour quand vous ouvrez l'appli.</p><div class="row"><button class="main" id="add2">Ajouter ma première carte</button><button id="demoOn">Voir une démo</button></div></div>
 </main>
@@ -132,7 +135,7 @@ const ts=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c).getT
 const fd=(t,y)=>new Date(t).toLocaleDateString('fr-FR',y?{day:'numeric',month:'short',year:'numeric'}:{day:'numeric',month:'short'});
 const num=s=>{const n=parseFloat(String(s).replace(/\s/g,'').replace(',','.'));return isFinite(n)&&n>=0?n:null};
 const pct=(a,b)=>a>0&&b!=null?(b-a)/a*100:null,sp=p=>p==null?'':(p>=0?'+':'−')+Math.abs(p).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %';
-let demo=false,range=30,cur=null,pick=null,busy=false,setNames=null,cards=[],apiKey='';
+let demo=false,range=30,cur=null,pick=null,busy=false,setNames=null,sets=null,cards=[],apiKey='';
 try{cards=JSON.parse(localStorage.getItem(KEY))||[];apiKey=localStorage.getItem(KK)||''}catch{}
 /* les moyennes ne servent qu'au premier et au dernier relevé : on allège les autres jours */
 function slim(){for(const c of cards){const k=Object.keys(c.hist).filter(d=>c.hist[d].t!=null).sort();for(const d of k.slice(1,-1)){const h=c.hist[d];if('l'in h)c.hist[d]={t:h.t,...(h.e!=null?{e:h.e}:{})}}}}
@@ -209,14 +212,23 @@ function chart(svg,S,o={}){const W=svg.clientWidth,H=+svg.getAttribute('height')
 const img=c=>c.img?`<img class="im" loading="lazy" alt="" src="${esc(c.img)}/low.webp">`:`<span class="im">${esc(c.num)}</span>`;
 function pf(){const ds=[...new Set(cards.flatMap(days))].sort(),l={};return ds.map(d=>{let s=0;cards.forEach((c,i)=>{const v=c.hist[d]?.t;if(v!=null)l[i]=v;s+=(l[i]||0)*c.qty*fac(c).f});return{x:ts(d),y:s}})}
 function top_(){$('pf').setAttribute('height',innerWidth<600?150:190);chart($('pf'),[{n:'Valeur',c:'#1b1a16',p:cut(pf())}],{bg:'#ffd12e'})}
+let mode='flat',shut=new Set(),askSets=false;try{const o=JSON.parse(localStorage.getItem('classeur.vue')||'{}');if(o.mode==='set')mode='set';shut=new Set(o.shut||[])}catch{}
+const keepView=()=>{if(!demo)try{localStorage.setItem('classeur.vue',JSON.stringify({mode,shut:[...shut]}))}catch{}},sid=c=>c.id.includes('-')?c.id.slice(0,c.id.lastIndexOf('-')):c.set;
+function groups(l,s){if(!sets&&!demo&&!askSets){askSets=true;loadSets().then(render).catch(()=>{})}
+ const m=new Map();for(const c of l){const k=sid(c);if(!m.has(k))m.set(k,{k,n:c.set,l:[]});m.get(k).l.push(c)}
+ const all={};for(const c of cards)(all[sid(c)]??=[]).push(c);const gs=[...m.values()];
+ for(const g of gs){const a=all[g.k];g.u=new Set(a.map(c=>c.id)).size;g.q=a.reduce((t,c)=>t+c.qty,0);g.v=a.reduce((t,c)=>t+(est(c)||0)*c.qty,0);g.t=demo?0:+sets?.find(x=>x.id===g.k)?.cardCount?.total||0;g.d=Math.max(...a.map(c=>c.uid))}
+ return gs.sort((a,b)=>s==='nom'?a.n.localeCompare(b.n,'fr'):s==='new'?b.d-a.d:b.v-a.v)}
 function render(){const has=cards.length>0;$('demoBar').hidden=!demo;$('empty').hidden=has;$('tools').hidden=$('topChart').hidden=$('refresh').hidden=!has;$('bar').hidden=!has;
  const tot=cards.reduce((s,c)=>s+(est(c)||0)*c.qty,0);$('total').textContent=eur(tot);
  const b=cards.filter(c=>c.buy!=null&&last(c)),cost=b.reduce((s,c)=>s+c.buy*c.qty,0),now=b.reduce((s,c)=>s+est(c)*c.qty,0),n=cards.reduce((s,c)=>s+c.qty,0);
  $('gain').textContent=!has?'Suivez la valeur de votre collection':`${n} carte${n>1?'s':''}`+(demo?'':` · prix français noté pour ${cards.filter(c=>c.obs).length} fiche${cards.filter(c=>c.obs).length>1?'s':''} sur ${cards.length}`)+(cost?` · ${now>=cost?'+':'−'}${eur(Math.abs(now-cost))} par rapport à vos achats`:'');
  $('ranges').innerHTML=[[7,'7 j'],[30,'30 j'],[365,'1 an'],[0,'Tout']].map(([v,t])=>`<button data-r="${v}" aria-pressed="${v===range}">${t}</button>`).join('');
  const f=$('find').value.trim().toLowerCase(),s=$('sort').value,k={val:c=>-(est(c)||0)*c.qty,chg:c=>-(chg(c)??-1e9),new:c=>-c.uid}[s];
- const l=cards.filter(c=>(c.name+' '+c.set+' '+c.num).toLowerCase().includes(f)).sort(k?(a,b)=>k(a)-k(b):(a,b)=>a.name.localeCompare(b.name,'fr'));
- $('list').innerHTML=l.map(c=>`<button class="c" data-u="${+c.uid}">${img(c)}<span><b>${esc(c.name)}</b><span class="soft">${esc(c.set)} · n° ${esc(c.num)} · ${esc(c.etat)}${c.qty>1?' · ×'+ +c.qty:''}</span></span><span class="p">${eur(est(c))}<small>${c.none&&!last(c)?'pas de cote':sp(chg(c))}</small><small>${c.obs?'français':last(c)?'toutes langues':''}</small></span></button>`).join('')||(has?'<p class="soft">Aucune carte ne correspond au filtre.</p>':'');
+ const l=cards.filter(c=>(c.name+' '+c.set+' '+c.num).toLowerCase().includes(f)).sort(k?(a,b)=>k(a)-k(b):s==='num'?(a,b)=>(mode==='set'?0:a.set.localeCompare(b.set,'fr'))||a.num.localeCompare(b.num,'fr',{numeric:true}):(a,b)=>a.name.localeCompare(b.name,'fr'));
+ const row=c=>`<button class="c" data-u="${+c.uid}">${img(c)}<span><b>${esc(c.name)}</b><span class="soft">${mode==='set'?'':esc(c.set)+' · '}n° ${esc(c.num)} · ${esc(c.etat)}${c.qty>1?' · ×'+ +c.qty:''}</span></span><span class="p">${eur(est(c))}<small>${c.none&&!last(c)?'pas de cote':sp(chg(c))}</small><small>${c.obs?'français':last(c)?'toutes langues':''}</small></span></button>`;
+ $('mode').hidden=!has;document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));$('list').classList.toggle('by',mode==='set');
+ $('list').innerHTML=(mode==='set'?groups(l,s).map(g=>`<details class="g" data-g="${esc(g.k)}"${f||!shut.has(g.k)?' open':''}><summary><span>${esc(g.n)}</span><span>${eur(g.v)}</span><small>${g.t?`${g.u} carte${g.u>1?'s':''} différente${g.u>1?'s':''} sur ${g.t}`:`${g.u} carte${g.u>1?'s':''} différente${g.u>1?'s':''}`}${g.q>g.u?` · ${g.q} en tout`:''}</small>${g.t?`<span class="bar"><i style="width:${Math.min(100,g.u/g.t*100)}%"></i></span>`:''}</summary><div class="gl">${g.l.map(row).join('')}</div></details>`).join(''):l.map(row).join(''))||(has?'<p class="soft">Aucune carte ne correspond au filtre.</p>':'');
  status();if(has)top_()}
 const E=c=>encodeURIComponent([c.name,c.num,c.set].join(' '));
 const opened=new Set();$('cardIn').addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k)e.target.open?opened.add(k):opened.delete(k)},true);
@@ -252,10 +264,12 @@ document.addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x)
 document.querySelectorAll('dialog').forEach(d=>{d.addEventListener('click',e=>{if(e.target===d)d.close()});d.addEventListener('close',()=>{if(d.contains($('toast')))document.body.append($('toast'))})});
 $('ranges').onclick=e=>{const b=e.target.closest('[data-r]');if(b){range=+b.dataset.r;render()}};
 $('find').oninput=$('sort').onchange=render;$('refresh').onclick=()=>refresh(true);
-$('list').onclick=e=>{const b=e.target.closest('[data-u]');if(b)view(cards.find(c=>c.uid===+b.dataset.u))};
+$('mode').onclick=e=>{const b=e.target.closest('[data-m]');if(b){mode=b.dataset.m;keepView();render()}};
+$('list').onclick=e=>{const h=e.target.closest('summary');if(h){const d=h.parentElement;if(!$('find').value.trim()){d.open?shut.add(d.dataset.g):shut.delete(d.dataset.g);keepView()}return}
+ const b=e.target.closest('[data-u]');if(b)view(cards.find(c=>c.uid===+b.dataset.u))};
 $('openAdd').onclick=$('add2').onclick=()=>{if(demo)return toast('Quittez la démo pour ajouter vos cartes.');if(shown.length)drawRes();$('dAdd').showModal()};
 const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),n0=x=>String(x).trim().replace(/^0+(?=.)/,'').toLowerCase();
-let sets=null,setSel=null,setCards=null,seq=0;
+let setSel=null,setCards=null,seq=0;
 async function loadSets(){if(!sets){sets=(await get(API+'fr/sets')).filter(x=>!/^[A-Z]/.test(x.id)).reverse();setNames=Object.fromEntries(sets.map(x=>[x.id,x.name]))}return sets}
 const found=()=>{const w=norm($('qs').value).split(' ');return sets.filter(x=>{const t=norm(x.name+' '+x.id);return w.every(k=>t.includes(k))})};
 async function showSets(){try{await loadSets()}catch{$('msg').textContent=NET;return}if(setSel)return;const l=found();$('sets').hidden=false;
@@ -325,7 +339,7 @@ $('demoOn').onclick=()=>{real=cards;demo=true;let z=7;const rnd=()=>(z=z*16807%2
  return{uid:i+1,id:'x',name,set,num,img:'',etat:['Near Mint','Excellent','Near Mint','Good'][i],qty:i===1?3:1,buy,hist,sales:[4,19,41].map(n=>{const x=new Date(t0);x.setDate(x.getDate()-n);return{d:day(x),p:Math.round(hist[day(x)].t*(1.05+rnd()*.15)*100)/100}})}});render()};
 const ro=new ResizeObserver(()=>{if(cards.length)top_();if($('dCard').open)cchart()});ro.observe(document.body);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)boot()});
-const VER='8';$('ver').textContent='Version '+VER;
+const VER='9';$('ver').textContent='Version '+VER;
 async function fresh(){if(!location.protocol.startsWith('http'))return;try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=t.match(/const VER='(\d+)'/)?.[1];if(v&&+v>+VER){$('newBar').hidden=false;$('newGo').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch{}}
 let bl=0;async function boot(){if(Date.now()-bl<6e4)return;bl=Date.now();fresh();await pull();refresh()}
 render();boot();
