@@ -274,8 +274,8 @@ function chart(svg,S,o={}){const W=svg.clientWidth,H=+svg.getAttribute('height')
  svg.onpointerleave=()=>g.innerHTML=''}
 
 /* ---------- vues ---------- */
-// Collection Classique des 30 ans : pas encore d'images chez TCGdex, donc visuels anglais de Scrydex
-const CC='4,5,11,11g,18,19,25,33,41,43,47,50,57,58,69,85,89,94,99,100,101,106p,106m,106,108,114,123,138,149,203'.split(','),alt=c=>{const m=/^30th-c-(\d+)$/.exec(c.id||''),n=m&&CC[m[1]-1];return n?'https://images.scrydex.com/pokemon/me55c-'+n:''};
+// Collection Classique des 30 ans et promos MEP : pas encore d'images chez TCGdex, donc visuels anglais de Scrydex
+const CC='4,5,11,11g,18,19,25,33,41,43,47,50,57,58,69,85,89,94,99,100,101,106p,106m,106,108,114,123,138,149,203'.split(','),alt=c=>{const m=/^(30th-c|mep)-(\d+)$/.exec(c.id||''),n=m&&(m[1]==='mep'?+m[2]:CC[m[2]-1]);return n?`https://images.scrydex.com/pokemon/${m[1]==='mep'?'mep':'me55c'}-${n}`:''};
 const img=c=>c.img?`<img class="im" loading="lazy" alt="" src="${esc(c.img)}/low.webp">`:alt(c)?`<img class="im" loading="lazy" alt="" src="${alt(c)}/small">`:`<span class="im">${esc(c.num)}</span>`;
 // image qui ne charge pas : un nouvel essai, puis le numéro à la place
 document.addEventListener('error',e=>{const i=e.target;if(i.tagName!=='IMG'||!i.classList.contains('im'))return;if(!i.dataset.r){i.dataset.r=1;const u=i.src;setTimeout(()=>{if(i.isConnected)i.src=u+'?r=1'},1500);return}const t=document.createElement('span');t.className='im';t.textContent='Image indisponible';i.replaceWith(t)},true);
@@ -358,10 +358,12 @@ $('dest').onclick=e=>{const b=e.target.closest('[data-w]');if(b)setDest(!!b.data
 $('openAdd').onclick=$('add2').onclick=$('add3').onclick=()=>{setDest(tab==='wish');if(demo)return toast('Quittez la démo pour ajouter vos cartes.');if(shown.length)drawRes();$('dAdd').showModal()};
 const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),n0=x=>String(x).trim().replace(/^0+(?=.)/,'').toLowerCase();
 let setSel=null,setCards=null,seq=0;
-async function loadSets(){if(!sets){sets=(await get(API+'fr/sets')).filter(x=>!/^[A-Z]/.test(x.id)).reverse();setNames=Object.fromEntries(sets.map(x=>[x.id,x.name]))}return sets}
-const found=()=>{const w=norm($('qs').value).split(' ');return sets.filter(x=>{const t=norm(x.name+' '+x.id);return w.every(k=>t.includes(k))})};
+// noms français et mots-clés des séries promo, rangées sous des noms anglais dans la base
+const FRN={mep:'Promos Méga-Évolution (MEP)',svp:'Promos Écarlate et Violet (SVP)'},P30='30 ans 30e anniversaire 30th celebration',KEYW={mep:P30+' upc ultra premium coffret','30th':P30,'30th-c':P30,svp:'',swshp:'epee et bouclier',smp:'soleil et lune',xyp:'',bwp:'noir et blanc'};
+async function loadSets(){if(!sets){sets=(await get(API+'fr/sets')).filter(x=>!/^[A-Z]/.test(x.id)).reverse();for(const x of sets)if(FRN[x.id])x.name=FRN[x.id];setNames=Object.fromEntries(sets.map(x=>[x.id,x.name]))}return sets}
+const found=()=>{const w=norm($('qs').value).split(' ');return sets.filter(x=>{const t=norm(x.name+' '+x.id+(x.id in KEYW?' '+KEYW[x.id]+(/p$/.test(x.id)?' promo promos black star':''):''));return w.every(k=>t.includes(k))})};
 async function showSets(){try{await loadSets()}catch{$('msg').textContent=NET;return}if(setSel)return;const l=found();$('sets').hidden=false;
- $('sets').innerHTML=l.length?l.map(x=>`<button type="button" data-s="${esc(x.id)}"><span>${esc(x.name)}</span><span class="soft">${x.cardCount?.total?+x.cardCount.total+' cartes':''}</span></button>`).join(''):'<p class="soft">Aucune collection ne correspond.</p>'}
+ $('sets').innerHTML=l.length?l.map(x=>`<button type="button" data-s="${esc(x.id)}"><span>${esc(x.name)}</span><span class="soft">${x.cardCount?.total?+x.cardCount.total+' cartes':''}${x.id==='mep'?', dont coffrets 30 ans (n° 94 à 110)':''}</span></button>`).join(''):'<p class="soft">Aucune collection ne correspond.</p>'}
 async function pickSet(x){setSel=x;setCards=null;$('qs').value=x.name;$('sets').hidden=true;$('fs').classList.add('on');await search()}
 let multi=false,shown=[];const picks=new Map();
 function showCards(r,lang,m){const sn=c=>setSel?.name||setNames?.[c.id.slice(0,c.id.lastIndexOf('-'))]||c.id;$('msg').textContent=m;
@@ -520,7 +522,7 @@ $('demoOn').onclick=()=>{real=cards;demo=true;let z=7;const rnd=()=>(z=z*16807%2
  return{uid:i+1,id:'x',name,set,num,img:'',etat:['Near Mint','Excellent','Near Mint','Good'][i],qty:i===1?3:1,buy,hist,sales:[4,19,41].map(n=>{const x=new Date(t0);x.setDate(x.getDate()-n);return{d:day(x),p:Math.round(hist[day(x)].t*(1.05+rnd()*.15)*100)/100}})}});Object.assign(cards[3],{wish:true,qty:1,buy:null,dp:5,tp:90,sales:[]});cards.forEach((c,i)=>c.rar=['Illustration spéciale rare','Commune','Double rare','Hyper rare'][i]);tab='mine';render()};
 const ro=new ResizeObserver(()=>{if(pool().length)top_();if($('dCard').open)cchart()});ro.observe(document.body);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else boot()});
-const VER='22';$('ver').textContent='Version '+VER;
+const VER='23';$('ver').textContent='Version '+VER;
 async function fresh(){if(!location.protocol.startsWith('http'))return;try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=t.match(/const VER='(\d+)'/)?.[1];if(v&&+v>+VER){$('newBar').hidden=false;$('newGo').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch{}}
 let bl=0;async function boot(){if(Date.now()-bl<6e4)return;bl=Date.now();fresh();await pull();await pullFr().catch(()=>{});await refresh();flush();sendKey().then(()=>{if(!VAL)return pullFr()}).catch(()=>{}).then(()=>{if($('dSet').open)frStatus()})}
 render();boot();
