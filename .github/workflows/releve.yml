@@ -13,7 +13,7 @@ on:
         default: false
   push:
     branches: [donnees]
-    paths: ['data/cards.json']
+    paths: ['data/cards.json', 'data/app.json']
 permissions:
   contents: write
   issues: write
@@ -32,6 +32,7 @@ jobs:
           POKETRACE_KEY: ${{ secrets.POKETRACE_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           TEST: ${{ inputs.test }}
+          VALO_KEY: ${{ secrets.VALO_KEY }}
         run: |
           node --input-type=module <<'EOF'
           import fs from 'node:fs';
@@ -67,13 +68,14 @@ jobs:
             }
             return k;
           }
-          const key = process.env.POKETRACE_KEY;
+          const key = process.env.POKETRACE_KEY, meta = {};
           let rate = null, ok = 0, ko = 0;
           for (const c of list) {
             if (!c?.id || !/^[a-z-]{2,6}$/i.test(c.lang || 'fr')) continue;
             const o = out.cards[c.id + '|' + (c.v || '')] ??= { h: {} };
             try {
-              const p = cardmarket(await get(`https://api.tcgdex.net/v2/${c.lang || 'fr'}/cards/${encodeURIComponent(c.id)}`), c.v || '');
+              const j = await get(`https://api.tcgdex.net/v2/${c.lang || 'fr'}/cards/${encodeURIComponent(c.id)}`), p = cardmarket(j, c.v || '');
+              meta[c.id] = { name: j.name, num: String(j.localId ?? ''), set: j.set?.name || '', t: Math.max(p?.t || 0, meta[c.id]?.t || 0), w: !!c.w || !!meta[c.id]?.w };
               if (p) o.h[today] = { ...o.h[today], ...p };
               ok++;
             } catch (e) { ko++; console.log('Cardmarket', c.id, e.message); }
@@ -89,6 +91,56 @@ jobs:
             } catch (e) { console.log('eBay', c.id, e.message); }
             await wait(150);
           }
+          // Prix des offres Cardmarket en français (données ValoTCG), chiffrés : le dépôt est public
+          const vk = process.env.VALO_KEY, pubs = read('data/app.json', { pubs: [] }).pubs, F = { c: {}, t: {} };
+          if (vk && pubs.length) try {
+            const S = crypto.subtle, te = new TextEncoder(), b64 = b => Buffer.from(b).toString('base64'), un = x => new Uint8Array(Buffer.from(x, 'base64')), rnd = n => crypto.getRandomValues(new Uint8Array(n));
+            const aes = raw => S.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']), robot = await aes(await S.digest('SHA-256', te.encode('classeur:' + vk)));
+            const old = read('data/fr.json', null);
+            if (old) try {
+              const K = await aes(await S.decrypt({ name: 'AES-GCM', iv: un(old.r.iv) }, robot, un(old.r.k)));
+              Object.assign(F, JSON.parse(new TextDecoder().decode(await S.decrypt({ name: 'AES-GCM', iv: un(old.iv) }, K, un(old.data)))));
+            } catch { console.log('Prix français : ancien fichier illisible, on repart de zéro'); }
+            const api = async (path, body) => {
+              for (let i = 0; ; i++) {
+                const q = await fetch('https://api.valotcg.com/data/v1' + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + vk, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(20000) });
+                if (q.ok) return q.json();
+                const after = +q.headers.get('retry-after') || 0;
+                if ([429, 503].includes(q.status) && after > 0 && after <= 60 && i < 3) { await wait(after * 1000 + 500); continue; }
+                const e = await q.json().catch(() => ({}));
+                throw Object.assign(new Error('Valo HTTP ' + q.status + ' ' + (e.error?.code || e.code || '')), { status: q.status });
+              }
+            };
+            const norm = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), n0 = x => norm(String(x).split('/')[0]).replace(/ /g, '').replace(/^0+(?=.)/, '');
+            const alike = (a, b) => { const g = x => { x = norm(x).replace(/ /g, ''); return [...Array(Math.max(0, x.length - 1))].map((_, i) => x.slice(i, i + 2)); }, A = g(a), B = g(b), n = A.length + B.length; let h = 0; for (const x of B) { const i = A.indexOf(x); if (i >= 0) { h++; A.splice(i, 1); } } return n ? 2 * h / n : 0; };
+            // offre gratuite : 250 fiches par mois, donc les envies puis les cartes les plus chères d'abord
+            const ids = Object.keys(meta).sort((a, b) => meta[b].w - meta[a].w || meta[b].t - meta[a].t).slice(0, 200), month = new Date(Date.parse(today) - 30 * 864e5).toISOString().slice(0, 10);
+            try {
+              for (const id of ids.filter(x => !F.c[x] && !(F.t[x] > month)).slice(0, 40)) {
+                const m = meta[id], a = await api('/analysis/identify?' + new URLSearchParams({ q: `${m.name} ${m.num} ${m.set}`.slice(0, 120), game: 'pokemon', language: 'fr' }));
+                const ok = (a.candidates || []).filter(x => x.card.language === 'fr' && n0(x.card.printed_number || x.card.number) === n0(m.num) && alike(x.card.name, m.name) > .5);
+                const hit = ok.find(x => alike(x.card.edition?.name, m.set) > .6) || ok.find(x => x.matched_on?.includes('edition')) || (/[a-z]/i.test(m.num) && ok.length === 1 ? ok[0] : null);
+                if (hit) F.c[id] = { i: hit.card.card_id, x: (hit.card.variants || []).includes('reverse') ? 1 : 0, h: {} }; else { F.t[id] = today; console.log('Prix français : pas de correspondance sûre pour', id); }
+                await wait(6500);
+              }
+            } catch (e) { console.log('Prix français :', e.message); }
+            const todo = ids.filter(x => F.c[x] && !F.c[x].h[today]);
+            for (let i = 0; i < todo.length; i += 100) {
+              const part = todo.slice(i, i + 100), a = await api('/cards/batch', { ids: part.map(x => String(F.c[x].i)) });
+              part.forEach((id, k) => {
+                const p = (a.items?.[k]?.prices || []).find(x => x.source === 'cardmarket' && x.metric === 'low' && x.market_language === 'fr' && (x.variant || 'default') === 'default' && x.status === 'available' && x.amount > 0);
+                if (!p) return;
+                const q = {}; for (const c of p.conditions || []) if (c.amount > 0) q[c.condition] = [c.amount, c.median_amount ?? null, c.offers_count ?? null];
+                F.c[id].h[today] = Object.keys(q).length ? q : { NM: [p.amount, null, null] }; F.c[id].o = p.observed_at;
+              });
+            }
+            const K = rnd(32), iv = rnd(12), riv = rnd(12), apps = [];
+            for (const p of pubs.slice(-5)) apps.push(b64(await S.encrypt('RSA-OAEP', await S.importKey('jwk', p, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']), K)));
+            fs.writeFileSync('data/fr.json', JSON.stringify({ iv: b64(iv), data: b64(await S.encrypt({ name: 'AES-GCM', iv }, await aes(K), te.encode(JSON.stringify(F)))), r: { iv: b64(riv), k: b64(await S.encrypt({ name: 'AES-GCM', iv: riv }, robot, K)) }, apps }));
+            console.log(`Prix français : ${Object.values(F.c).filter(x => x.h[today]).length} carte(s) sur ${ids.length}`);
+          } catch (e) { console.log('Prix français :', e.message); }
+          const FE = { Mint: 'NM', 'Near Mint': 'NM', Excellent: 'EX', Good: 'GD', 'Light Played': 'LP', Played: 'PL', Poor: 'PO' }, fv = q => q ? q[1] ?? q[0] : null;
+
           // Alertes : cartes souhaitées dont le prix baisse
           const eur = n => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
           const clean = x => String(x).replace(/[^\p{L}\p{N} .'()-]/gu, '').slice(0, 80);
@@ -96,11 +148,12 @@ jobs:
           for (const c of list) {
             const w = c?.w, o = out.cards[c?.id + '|' + (c?.v || '')], t = o?.h?.[today]?.t;
             if (!w || !t) continue;
-            const f = w.f > 0 ? w.f : 1, est = t * f, max = Math.max(...Object.entries(o.h).filter(([d, h]) => d >= since && h.t).map(([, h]) => h.t));
-            const why = w.p && est <= w.p ? `prix visé de ${eur(w.p)} atteint` : w.d && t <= max * (1 - w.d / 100) ? `baisse de ${Math.round((1 - t / max) * 100)} % en 30 jours` : '';
-            if (!why) { if (o.al && t > o.al.t * 1.05) delete o.al; continue; }
-            if (o.al && o.al.p === (w.p || 0) && t > o.al.t * 0.95) continue; // déjà signalée
-            alerts.push({ o, al: { t, p: w.p || 0 }, name: clean(w.n), line: `- **${clean(w.n)}** (${clean(w.e)}) : environ **${eur(est)}**, ${why}. ${w.fr ? 'Estimation pour la carte française.' : 'Cote toutes langues.'}` });
+            const fr = c.v && F.c[c.id]?.x ? null : F.c[c.id], now = fv(fr?.h?.[today]?.[FE[w.e]]), f = w.f > 0 ? w.f : 1, est = now ?? t * f;
+            const past = now ? Object.entries(fr.h).filter(([d]) => d >= since).map(([, h]) => fv(h[FE[w.e]])).filter(Boolean) : Object.entries(o.h).filter(([d, h]) => d >= since && h.t).map(([, h]) => h.t), cur = now ?? t, max = Math.max(...past);
+            const why = w.p && est <= w.p ? `prix visé de ${eur(w.p)} atteint` : w.d && cur <= max * (1 - w.d / 100) ? `baisse de ${Math.round((1 - cur / max) * 100)} % en 30 jours` : '';
+            if (!why) { if (o.al && cur > o.al.t * 1.05) delete o.al; continue; }
+            if (o.al && o.al.p === (w.p || 0) && cur > o.al.t * 0.95 && !!o.al.f === !!now) continue; // déjà signalée
+            alerts.push({ o, al: { t: Math.round(cur * 100) / 100, p: w.p || 0, ...(now ? { f: 1 } : {}) }, name: clean(w.n), line: `- **${clean(w.n)}** (${clean(w.e)}) : environ **${eur(est)}**, ${why}. ${now ? 'Offres Cardmarket en français (données : ValoTCG).' : w.fr ? 'Estimation pour la carte française.' : 'Cote toutes langues.'}` });
           }
           if (process.env.TEST === 'true') alerts.push({ o: {}, name: 'TEST', line: '- **Ceci est un test.** Les vraies alertes arriveront de la même façon.' });
           if (alerts.length) {
@@ -126,6 +179,7 @@ jobs:
           git config user.name "releve-prix"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/prices.json
+          [ -f data/fr.json ] && git add data/fr.json
           git diff --cached --quiet && exit 0
           git commit -m "Relevé des prix"
           git pull --rebase -X theirs
