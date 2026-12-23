@@ -103,6 +103,10 @@ summary{cursor:pointer}.acc summary{font-weight:500;font-size:17px;min-height:56
 .dv{display:grid;gap:12px}.es{display:grid;gap:12px}.es>div{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:0 10px;align-items:center}.es small{grid-column:2/-1;font-size:13px}.es .tr{height:10px;background:var(--panel);border-radius:5px}.es i{display:block;height:100%;background:var(--soft);opacity:.55;border-radius:5px}.es .me i{background:var(--cm);opacity:1}.es .me>span:first-child{font-weight:700}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}td button{min-height:44px;padding:4px 8px;border:0;background:none;color:var(--soft)}
 #del{color:var(--dn);border-color:transparent;background:none}
+#scan{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--sun);color:#14213a;border:0;min-height:52px}
+#dCam{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;background:#0a1424;color:#fff;overflow:hidden}#dCam video,#dCam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#frame{position:absolute;inset:0;display:grid;place-items:center;padding-bottom:150px;overflow:hidden}#frame span{aspect-ratio:63/88;width:min(86vw,calc((100dvh - 240px)*.716));border-radius:4.500%/3.200%;box-shadow:0 0 0 200vmax #0a1424a6,inset 0 0 0 3px #ffd12e}
+#dCam .ib{position:absolute;z-index:2;right:16px;top:calc(14px + env(safe-area-inset-top,0px));border-radius:50%;border:0;background:#0a1424b3;color:#fff}#camB{position:absolute;left:0;right:0;bottom:0;padding:0 20px calc(20px + var(--sb));display:grid;justify-items:center;gap:12px;text-align:center}#camB p{min-height:44px;display:grid;align-items:end;max-width:420px}#shot{width:74px;height:74px;border-radius:50%;background:#fff;border:6px solid #0a1424;box-shadow:0 0 0 4px #fff}
 #dSet section{border-bottom:1px solid var(--line);padding-bottom:22px}#dSet .row button{flex:1}[data-rq][aria-pressed=true]{background:var(--ink);color:var(--bg)}#rars{display:flex;flex-wrap:wrap;gap:8px}#rars button{border-radius:24px;padding:6px 14px;font-size:15px;font-weight:400;min-height:44px}#rars button[aria-pressed=true]{background:var(--sun);color:#14213a;border-color:transparent;font-weight:500}#rars span{opacity:.7;margin-left:5px}
 
 #toast{position:fixed;left:16px;right:16px;bottom:calc(16px + var(--sb));max-width:520px;margin:auto;background:#14213a;color:#fff;border:1px solid #ffffff30;border-radius:14px;padding:12px 16px;z-index:9;flex-wrap:nowrap}body>#toast{bottom:calc(var(--nav) + 12px + var(--sb))}#toast button{background:var(--sun);color:#14213a;border:0}
@@ -140,6 +144,7 @@ dialog{width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;max-height:calc(10
 
 <dialog id="dAdd" aria-labelledby="tAdd"><div class="in"><div class="dh"><h2 id="tAdd">Ajouter une carte</h2><button data-x class="ib" aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  <div class="row sg" id="dest" role="group" aria-label="Ajouter à"><button type="button" data-w="">Ma collection</button><button type="button" data-w="1">Mes envies</button></div>
+ <button id="scan" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.500L9 5.500h6L16.500 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.500"/></svg>Scanner une carte</button>
  <form class="q" id="fs"><label>Nom<input id="qn" placeholder="Dracaufeu" autocomplete="off"></label><label>Numéro<input id="qi" placeholder="4/102" autocomplete="off"></label><label style="grid-column:1/-1">Collection<input id="qs" type="search" placeholder="Écarlate et Violet, Évolutions…" autocomplete="off"></label><div id="sets" hidden></div><button class="main">Chercher</button></form>
  <p id="msg" class="soft" role="status"></p><button class="main" id="allGo" hidden></button><p class="soft" id="allNote" hidden></p><div class="row" id="mb" hidden><button id="mOn" aria-pressed="false">Sélectionner plusieurs cartes</button><button id="mAll" hidden>Tout sélectionner</button></div><div id="res"></div>
  <form id="fm" class="box" hidden><b id="mN" role="status"></b><div class="f"><label>État de ces cartes<select id="mE"><option>Mint</option><option selected>Near Mint</option><option>Excellent</option><option>Good</option><option>Light Played</option><option>Played</option><option>Poor</option></select></label><label>Version<select id="mV"><option value="">Normale</option><option value="-holo">Holo / reverse</option></select></label></div><button class="main" id="mGo"></button></form>
@@ -148,7 +153,9 @@ dialog{width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;max-height:calc(10
   <label>État<select id="aE"><option>Mint</option><option selected>Near Mint</option><option>Excellent</option><option>Good</option><option>Light Played</option><option>Played</option><option>Poor</option></select></label>
   <label class="own1">Quantité<input id="aQ" type="number" min="1" value="1" inputmode="numeric" required></label>
   <label class="own1">Prix d'achat unitaire (€)<input id="aP" inputmode="decimal" placeholder="Facultatif"></label><label class="wish1" style="grid-column:1/-1">M'alerter si le prix descend à (€)<input id="aT" inputmode="decimal" placeholder="Facultatif"></label></div>
-  <button class="main">Enregistrer la carte</button></form></div></dialog>
+  <button class="main">Enregistrer la carte</button><button id="saveNext" hidden>Enregistrer et scanner la suivante</button></form></div></dialog>
+
+<dialog id="dCam" aria-label="Scanner une carte"><video id="vid" playsinline muted autoplay></video><canvas id="still" hidden></canvas><div id="frame"><span></span></div><button data-x class="ib" aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="camB"><p id="camMsg" role="status"></p><button id="shot" aria-label="Prendre la photo"></button></div></dialog>
 
 <dialog id="dCard" aria-label="Fiche de la carte"><div class="in" id="cardIn"></div></dialog>
 
@@ -348,7 +355,7 @@ $('mOn').onclick=()=>{if(multi)mOff();else{multi=true;$('fa').hidden=true}drawRe
 $('mAll').onclick=()=>{const left=shown.some(c=>!picks.has(c.id));for(const c of shown)left?picks.set(c.id,c):picks.delete(c.id);drawRes()};
 $('res').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const c=shown[b.dataset.i];
  if(multi){picks.has(c.id)?picks.delete(c.id):picks.set(c.id,c);b.setAttribute('aria-pressed',picks.has(c.id));return mBar()}
- pick=c;$('sel').textContent=`${c.name}, n° ${c.num}`;$('fa').hidden=false;allBtn();$('fa').scrollIntoView({block:'end'})};
+ pick=c;$('sel').textContent=`${c.name}, n° ${c.num}`;$('fa').hidden=false;$('saveNext').hidden=!scanned;allBtn();$('fa').scrollIntoView({block:'end'})};
 $('fm').onsubmit=e=>{e.preventDefault();if(picks.size)addMany([...picks.values()],$('mV').value,$('mE').value)};
 /* cartes de la collection que l'on n'a pas encore (ni dans les envies, si on ajoute aux envies) */
 const lacking=(all,w)=>{const h=new Set(cards.filter(c=>w||!c.wish).map(c=>c.id));return all.filter(c=>!h.has(c.id))};
@@ -361,7 +368,7 @@ async function addMany(list,v,etat,ms){const t=Date.now(),neu=[],plus=[];let dup
  cards.push(...neu);save();if($('dAdd').open)$('dAdd').close();clearAdd();render();navigator.storage?.persist?.().catch(()=>{});
  toast([neu.length?`${neu.length} carte${neu.length>1?'s ajoutées':' ajoutée'}`:'',plus.length?`${plus.length} déjà présente${plus.length>1?'s':''} : quantité +1`:'',dup?`${dup} déjà dans vos envies`:''].filter(Boolean).join(', ')+'.',()=>{cards=cards.filter(c=>!neu.includes(c));for(const o of plus)o.qty--;save();render();pushT(neu.map(ck))},ms);
  pushT();await refresh()}
-function clearAdd(){mOff();$('fa').reset();$('fa').hidden=true;$('res').innerHTML='';shown=[];$('mb').hidden=$('allGo').hidden=$('allNote').hidden=true;$('msg').textContent='';$('fs').reset();setSel=setCards=null;$('fs').classList.remove('on');$('sets').hidden=true}
+function clearAdd(){scanned=false;mOff();$('fa').reset();$('fa').hidden=true;$('res').innerHTML='';shown=[];$('mb').hidden=$('allGo').hidden=$('allNote').hidden=true;$('msg').textContent='';$('fs').reset();setSel=setCards=null;$('fs').classList.remove('on');$('sets').hidden=true}
 async function search(){const my=++seq,q=$('qn').value.trim(),n=n0($('qi').value.split('/')[0]),pl=t=>t+' carte'+(t>1?'s':'');$('fa').hidden=true;$('res').innerHTML='';shown=[];$('mb').hidden=!multi;$('allGo').hidden=$('allNote').hidden=true;
  if(!setSel&&$('qs').value.trim()){try{await loadSets()}catch{$('msg').textContent=NET;return}const l=found(),x=l.length===1?l[0]:l.find(x=>norm(x.name)===norm($('qs').value));if(x)return pickSet(x);$('msg').textContent=l.length?'Touchez votre collection dans la liste.':'Aucune collection ne correspond. Vérifiez le nom ou videz ce champ.';return showSets()}
  if(!setSel&&!q){$('msg').textContent='Indiquez un nom de carte ou une collection.';return}$('msg').textContent='Recherche…';
@@ -375,8 +382,9 @@ $('fs').onsubmit=e=>{e.preventDefault();document.activeElement?.blur();search()}
 $('qs').onfocus=()=>{if(!setSel)showSets()};$('qs').oninput=()=>{setSel=setCards=null;$('fs').classList.remove('on');seq++;$('res').innerHTML='';shown=[];mBar();$('mb').hidden=!multi;$('fa').hidden=true;$('msg').textContent='';showSets()};
 $('sets').onclick=e=>{const b=e.target.closest('[data-s]');if(b)pickSet(sets.find(x=>x.id===b.dataset.s))};
 let lt;$('qn').oninput=$('qi').oninput=()=>{if(setCards){clearTimeout(lt);lt=setTimeout(search,250)}};
-$('fa').onsubmit=async e=>{e.preventDefault();const c={uid:Date.now(),...pick,v:$('aV').value,etat:$('aE').value,qty:Math.max(1,parseInt($('aQ').value)||1),buy:$('aP').value.trim()?num($('aP').value):null,hist:{},sales:[],...(dest?{wish:true,qty:1,buy:null,dp:10,tp:$('aT').value.trim()?num($('aT').value):null}:{})};tab=dest?'wish':'mine';
+$('fa').onsubmit=async e=>{e.preventDefault();const next=e.submitter?.id==='saveNext';const c={uid:Date.now(),...pick,v:$('aV').value,etat:$('aE').value,qty:Math.max(1,parseInt($('aQ').value)||1),buy:$('aP').value.trim()?num($('aP').value):null,hist:{},sales:[],...(dest?{wish:true,qty:1,buy:null,dp:10,tp:$('aT').value.trim()?num($('aT').value):null}:{})};tab=dest?'wish':'mine';
  cards.push(c);save();$('dAdd').close();clearAdd();navigator.storage?.persist?.().catch(()=>{});render();
+ if(next)openCam();
  try{await upd(c);save();render();toast(c.none?'Carte ajoutée. Aucune cote Cardmarket pour le moment.':`${c.name} ajoutée : ${eur(last(c).t)}`)}catch{toast('Carte ajoutée. Son prix sera relevé au prochain essai.')}pushT()};
 $('cardIn').addEventListener('submit',e=>{e.preventDefault();const c=cur;if(e.target.id==='fv'){const p=num($('sP').value),d=$('sD').value;if(!p||!d)return toast('Indiquez un prix valide, par exemple 12,50.');c.sales.push({d,p});c.sales.sort((a,b)=>b.d.localeCompare(a.d))}
  else if(e.target.id==='fo'){const p=num($('oP').value),t=last(c)?.t;if(!p||!t)return toast('Indiquez un prix valide, par exemple 12,50.');c.fr=[{e:c.etat,p,t,d:day()},...(c.fr||[]).filter(x=>x.d!==day())];ref(c);toast('Prix français enregistré. Il sert maintenant de référence.')}
@@ -402,6 +410,47 @@ $('saveGh').onclick=async()=>{gh={repo:$('repo').value.trim().replace(/^https:\/
 $('openSet').onclick=()=>{drawRar();ET.forEach((e,i)=>$('co'+i).value=co[e]);$('repo').value=gh.repo;$('tok').value=gh.tok;$('key').value=apiKey;$('dSet').showModal()};
 $('saveKey').onclick=()=>{apiKey=$('key').value.trim();try{localStorage.setItem(KK,apiKey)}catch{}toast(apiKey?'Clé enregistrée. Ouvrez une carte pour la relier.':'Clé retirée.')};
 $('exp').onclick=()=>{if(demo)return toast("Quittez la démo pour exporter vos cartes.");const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(cards)],{type:'application/json'}));a.download=`classeur-${day()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+/* ---------- scanner : lecture du nom et du numéro sur l'appareil ---------- */
+const CDN='https://cdn.jsdelivr.net/npm/';let stream=null,reader=null,scanned=false,scanId=0;const camSay=m=>$('camMsg').textContent=m,HINT='Placez la carte dans le cadre, bien à plat et sans reflet.';
+function loadReader(){return reader??=(async()=>{if(!self.Tesseract)await new Promise((ok,ko)=>{const e=document.createElement('script');e.src=CDN+'tesseract.js@5.1.1/dist/tesseract.min.js';e.onload=ok;e.onerror=()=>{e.remove();ko(new Error('réseau'))};document.head.append(e)});
+ return Tesseract.createWorker('fra',1,{workerPath:CDN+'tesseract.js@5.1.1/dist/worker.min.js',corePath:CDN+'tesseract.js-core@5.1.1',langPath:CDN+'@tesseract.js-data/fra@1.0.0/4.0.0_best_int'})})().catch(e=>{reader=null;throw e})}
+async function openCam(){if(demo)return toast('Quittez la démo pour ajouter vos cartes.');const id=++scanId;$('still').hidden=true;$('shot').disabled=true;camSay('Ouverture de l\'appareil photo…');if(!$('dCam').open)$('dCam').showModal();
+ try{if(!navigator.mediaDevices?.getUserMedia)throw 0;const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440},resizeMode:{ideal:'none'}}});if(id!==scanId||!$('dCam').open){st.getTracks().forEach(t=>t.stop());return}
+  stream=st;$('vid').srcObject=st;await $('vid').play().catch(()=>{});const tr=st.getVideoTracks()[0];if(tr.getCapabilities?.().focusMode?.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});$('shot').disabled=false;camSay(HINT);loadReader().catch(()=>{})}
+ catch(e){camSay(e?.name==='NotAllowedError'?"Accès refusé. Autorisez l'appareil photo pour ce site dans les réglages de votre téléphone, puis réessayez.":"Appareil photo indisponible ici. Cherchez la carte par son nom ou son numéro.")}}
+$('dCam').addEventListener('close',()=>{scanId++;stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null});
+/* bande de la carte agrandie, en gris. inv : couleurs inversées ; loc : contraste calculé autour de chaque point */
+function band(src,x,y,w,h,W,inv,loc){const c=document.createElement('canvas'),k=W/src.width,cw=c.width=Math.round(w*W),ch=c.height=Math.round(h*src.height*k),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(src,x*src.width,y*src.height,w*src.width,h*src.height,0,0,cw,ch);
+ const d=g.getImageData(0,0,cw,ch),p=d.data,n=cw*ch,G=new Float32Array(n);for(let i=0;i<n;i++)G[i]=p[i*4]*.3+p[i*4+1]*.59+p[i*4+2]*.11;
+ if(loc){const R=Math.round(ch*.35),q=cw+1,S=new Float64Array(q*(ch+1)),D=new Float32Array(n);let e=0;for(let y=0;y<ch;y++){let t=0;for(let x=0;x<cw;x++){t+=G[y*cw+x];S[(y+1)*q+x+1]=S[y*q+x+1]+t}}
+  for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const x0=Math.max(0,x-R),x1=Math.min(cw,x+R+1),y0=Math.max(0,y-R),y1=Math.min(ch,y+R+1),v=G[y*cw+x]-(S[y1*q+x1]-S[y0*q+x1]-S[y1*q+x0]+S[y0*q+x0])/((x1-x0)*(y1-y0));D[y*cw+x]=v;e+=v*v}
+  e=Math.sqrt(e/n)||1;for(let i=0;i<n;i++)G[i]=160+(inv?-1:1)*D[i]/e*60}else if(inv)for(let i=0;i<n;i++)G[i]=255-G[i];
+ for(let i=0;i<n;i++)p[i*4]=p[i*4+1]=p[i*4+2]=Math.max(0,Math.min(255,G[i]));g.putImageData(d,0,0);return c}
+function parseNum(t){t=t.toUpperCase().replace(/[|\\]/g,'/').replace(/[S5][WVN]{1,2}[S5]H/g,'SWSH').replace(/(SWSH|SVP|MEP)\s*[OQD](?=\d)/g,'$10').replace(/(\d)[OQ](?=\d|\/)/g,'$10');let m=t.match(/(SWSH|SVP|MEP|SM|XY|BW|HGSS|DP)\s*(?:FR|EN)?\s*(\d{2,3})(?!\d|\s*\/)/);if(m)return{code:m[1],n:m[2]};
+ m=t.match(/(?:^|[^\dA-Z])((?:TG|GG|SV|RC)?\d{1,3})\s*\/\s*((?:TG|GG|SV|RC)?\d{2,3})(?!\d)/);return m?{n:m[1],t:+m[2].replace(/\D/g,''),px:m[1].replace(/\d/g,'')}:null}
+/* on lit plusieurs hauteurs avec plusieurs traitements, puis on garde ce qui revient le plus souvent */
+async function readCard(card,tick){const w=await loadReader();await loadSets();const tot=new Set(sets.flatMap(x=>[x.cardCount?.official,x.cardCount?.total]).filter(Boolean)),say=async c=>(await w.recognize(c)).data.text,mode=wl=>w.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:wl});
+ const names=[];await mode('');for(const[y,W,inv,loc]of[[.035,800,0,1],[.035,1100,1,1],[.05,800,1,1],[.02,1100,1,1],[.035,800,0,0]]){const t=(await say(band(card,.17,y,.46,.055,W,inv,loc))).replace(/[^\p{L}\s'’.-]/gu,' ').replace(/\s+/g,' ').trim();if(/\p{L}{4,}/u.test(t))names.push(t)}
+ const votes=new Map();let best=0;await mode('0123456789/ABCDEFGHIJKLMNOPQRSTUVWXYZ ');
+ const L=[.1,.24],M=[.05,.34],R=[.66,.31];scan:for(const[[x,ww],W,inv,loc]of[[L,2000,0,1],[L,2000,1,0],[L,1500,0,0],[M,2000,1,0],[L,1500,0,1],[R,2000,0,0],[M,2000,0,1],[L,2400,0,1],[M,1500,0,1],[L,2400,1,1],[R,2000,0,1]])for(const y of[.924,.912,.936,.9,.948]){tick?.();
+  const o=parseNum(await say(band(card,x,y,ww,.034,W,inv,loc)));if(!o||!o.code&&!tot.has(o.t))continue;const k=(o.code||'')+n0(o.n)+'/'+(o.t||''),v=votes.get(k)||{...o,v:0};v.v++;votes.set(k,v);best=Math.max(best,v.v);if(best>=3)break scan}
+ return{nums:[...votes.values()].sort((a,b)=>b.v-a.v).slice(0,4),names}}
+function alike(a,b){a=norm(a);b=norm(b);if(!a||!b)return 0;const bg=s=>{const m=new Map();s=s.replace(/ /g,'');for(let i=0;i<s.length-1;i++){const k=s.slice(i,i+2);m.set(k,(m.get(k)||0)+1)}return m},A=bg(a),B=bg(b);let h=0,n=0;for(const[k,v]of B){n+=v;h+=Math.min(v,A.get(k)||0)}return n?h/n:0}
+const PROMO={SWSH:'swshp',SVP:'svp',MEP:'mep',SM:'smp',XY:'xyp',BW:'bwp',HGSS:'hgssp',DP:'dpp'};
+async function matchCard({nums,names}){const same=(c,o)=>n0(c.localId)===n0(o.n)||!!o.code&&n0(String(c.localId).replace(/^\D+/,''))===n0(o.n),m=new Map(),nm=c=>Math.max(0,...names.map(n=>alike(n,c.name))),put=(c,v)=>{const s=nm(c),o=m.get(c.id);if(!o||v>o.v)m.set(c.id,{c,n:s,v,s:s*2+v})};
+ await Promise.all(nums.flatMap(o=>(o.code?[PROMO[o.code]]:sets.filter(x=>x.cardCount?.official===o.t||x.cardCount?.total===o.t).map(x=>x.id)).map(async k=>{try{setCache[k]??=(await get(API+'fr/sets/'+encodeURIComponent(k))).cards||[];for(const c of setCache[k])if(same(c,o))put(c,Math.min(1,o.v/3));else if(!o.code&&String(c.localId).length===n0(o.n).length+1&&String(c.localId).endsWith(n0(o.n)))put(c,.1)}catch{}})));
+ if(![...m.values()].some(x=>x.n>.5)){const words=[...new Set(names.flatMap(n=>n.match(/\p{L}{4,}/gu)||[]))].sort((a,b)=>b.length-a.length).slice(0,4);for(const w of words){let r=[];try{r=(await get(API+'fr/cards?name='+encodeURIComponent(w))).filter(c=>!/^[A-Z]/.test(c.id))}catch{}if(!r.length)continue;const q=r.filter(c=>nums.some(o=>same(c,o)));for(const c of q.length?q:r.slice(-40).reverse())put(c,q.length?.4:0);break}}
+ return[...m.values()].sort((a,b)=>b.s-a.s)}
+$('scan').onclick=openCam;
+$('shot').onclick=async()=>{const v=$('vid');if(!v.videoWidth)return;const id=scanId,b=v.getBoundingClientRect(),q=$('frame').firstElementChild.getBoundingClientRect(),k=Math.max(b.width/v.videoWidth,b.height/v.videoHeight),ox=(v.videoWidth*k-b.width)/2,oy=(v.videoHeight*k-b.height)/2;
+ const st=$('still');st.width=v.videoWidth;st.height=v.videoHeight;st.getContext('2d').drawImage(v,0,0);st.hidden=false;$('shot').disabled=true;
+ const card=document.createElement('canvas');card.width=Math.round(q.width/k);card.height=Math.round(q.height/k);card.getContext('2d').drawImage(st,(q.left-b.left+ox)/k,(q.top-b.top+oy)/k,card.width,card.height,0,0,card.width,card.height);
+ const again=m=>{if(id!==scanId)return;st.hidden=true;$('shot').disabled=false;camSay(m)};
+ try{camSay('Lecture de la carte… La première fois peut prendre un peu de temps.');let i=0;const o=await readCard(card,()=>{if(id===scanId&&++i%5===0)camSay('Lecture du numéro… Ne fermez pas cette fenêtre.')});if(id!==scanId)return;if(!o.nums.length&&!o.names.length)return again('Je n\'arrive pas à lire la carte. Rapprochez-la, évitez les reflets et réessayez.');
+  camSay('Recherche…');const l=await matchCard(o);if(id!==scanId)return;if(!l.length)return again(`Carte introuvable${o.nums[0]?` pour le numéro ${o.nums[0].n}`:''}. Réessayez, ou cherchez-la par son nom.`);
+  const d=dest;clearAdd();setDest(d);scanned=true;$('dCam').close();if(!$('dAdd').open)$('dAdd').showModal();const sure=l[0].n>.5&&l[0].v>.6&&(l.length===1||l[0].s-l[1].s>.4);
+  showCards(l.slice(0,40).map(x=>x.c),'fr',sure?'Carte reconnue. Vérifiez que c\'est bien la vôtre.':l.length>1?'Plusieurs cartes possibles. Touchez la vôtre.':'Est-ce bien votre carte ? Touchez-la pour confirmer.');if(sure)$('res').querySelector('[data-i="0"]')?.click()}
+ catch{again('Lecture impossible. Vérifiez votre connexion et réessayez.')}};
 /* ---------- raretés, de la plus rare à la plus courante (ordre indicatif) ---------- */
 const RA=['Méga Hyper Rare','Rare Noir Blanc','RGB Rare','Futuristic Rare','Hyper rare','Illustration spéciale rare','Magnifique rare','Shiny rare VMAX','Chromatique ultra rare','Shiny rare V','Pikachu Rare','LÉGENDE','Mega Attack Rare','Illustration rare','Dresseur Full Art','Ultra Rare','Rare Prime','Rare Holo LV.X','Shiny rare','Radieux Rare','Magnifique','HIGH-TECH rare','Collection Classique','Holo Rare VSTAR','Holo Rare VMAX','Holo Rare V','Double rare','Rare Holo','Holo Rare','Promo','Rare','Peu Commune','Commune','Sans Rareté',''],TOP=RA.indexOf('Double rare');
 const rk=x=>{const i=RA.findIndex(r=>r.toLowerCase()===(x||'').toLowerCase());return i<0?TOP+.5:i},rl=x=>({'Magnifique rare':'Rare secrète','Magnifique':'Rare magnifique','Peu Commune':'Peu commune','Sans Rareté':'Sans rareté','':'Rareté inconnue'})[x||'']||x;
@@ -450,7 +499,7 @@ $('demoOn').onclick=()=>{real=cards;demo=true;let z=7;const rnd=()=>(z=z*16807%2
  return{uid:i+1,id:'x',name,set,num,img:'',etat:['Near Mint','Excellent','Near Mint','Good'][i],qty:i===1?3:1,buy,hist,sales:[4,19,41].map(n=>{const x=new Date(t0);x.setDate(x.getDate()-n);return{d:day(x),p:Math.round(hist[day(x)].t*(1.05+rnd()*.15)*100)/100}})}});Object.assign(cards[3],{wish:true,qty:1,buy:null,dp:5,tp:90,sales:[]});cards.forEach((c,i)=>c.rar=['Illustration spéciale rare','Commune','Double rare','Hyper rare'][i]);tab='mine';render()};
 const ro=new ResizeObserver(()=>{if(pool().length)top_();if($('dCard').open)cchart()});ro.observe(document.body);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else boot()});
-const VER='17';$('ver').textContent='Version '+VER;
+const VER='18';$('ver').textContent='Version '+VER;
 async function fresh(){if(!location.protocol.startsWith('http'))return;try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=t.match(/const VER='(\d+)'/)?.[1];if(v&&+v>+VER){$('newBar').hidden=false;$('newGo').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch{}}
 let bl=0;async function boot(){if(Date.now()-bl<6e4)return;bl=Date.now();fresh();await pull();await refresh();flush()}
 render();boot();
