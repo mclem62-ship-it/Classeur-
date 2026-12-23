@@ -10,10 +10,18 @@ jobs:
         with: { ref: donnees }
       - run: |
           cat > /tmp/d.mjs <<'EOF'
-          const g = async p => { try { const r = await fetch('https://api.tcgdex.net/v2/' + p); return r.ok ? await r.json() : { err: r.status }; } catch (e) { return { err: e.message }; } };
-          const hd = async u => { try { return (await fetch(u, { method: 'HEAD' })).status; } catch { return 'ERR'; } };
-          const l = await g('fr/sets'); console.log('DIAG sets', l.filter(x => /promo|30|p$/i.test(x.name + ' ' + x.id)).map(x => x.id + '=' + x.name + ':' + x.cardCount?.total).join(' | '));
-          const m = await g('fr/sets/mep'); console.log('DIAG mep', m.name, m.cards?.length, m.cards?.filter(c => !c.image).map(c => c.localId).join());
-          for (const n of ['094','095','096','097','098','099','100','101','102','103','104','105','106','107','108','109','110']) { const f = await g('fr/cards/mep-' + n), e = await g('en/cards/mep-' + n); console.log('DIAG', n, f.name, f.err || '', 'fr', f.image ? await hd(f.image + '/low.webp') : '-', 'en', e.image ? await hd(e.image + '/low.webp') : '-', 'cote', f.pricing?.cardmarket?.trend ?? '-', 'scrydex', await hd('https://images.scrydex.com/pokemon/mep-' + +n + '/small')); }
+          const g = async p => { for (let i = 0; i < 3; i++) try { const r = await fetch('https://api.tcgdex.net/v2/' + p); if (r.ok) return await r.json(); if (r.status === 404) return {}; } catch {} return {}; };
+          const hd = async u => { try { const r = await fetch(u, { method: 'HEAD' }); return r.status + ':' + (r.headers.get('etag') || '').slice(0, 14) + ':' + r.headers.get('content-length'); } catch { return 'ERR'; } };
+          const S = 'https://images.scrydex.com/pokemon/';
+          for (const j of ['zzz-1', 'sv4-9999', 'mep-999']) console.log('DIAG junk', j, await hd(S + j + '/small'));
+          const sid = i => i.replace(/^(sv|me|swsh|sm|xy|bw)0*(\d)/, '$1$2').replace('.', 'pt');
+          const sets = (await g('fr/sets')).filter(x => !/^[A-Z]/.test(x.id)); let T = 0, M = 0;
+          for (const x of sets) {
+            const f = (await g('fr/sets/' + encodeURIComponent(x.id))), c = f.cards || [], m = c.filter(k => !k.image); T += c.length; M += m.length; if (!m.length) continue;
+            const e = (await g('en/sets/' + encodeURIComponent(x.id))), E = Object.fromEntries((e.cards || []).filter(k => k.image).map(k => [k.localId, k.image])), r = m.filter(k => !E[k.localId]);
+            const smp = r.length ? r : m, t = [smp[0], smp.at(-1)], o = []; for (const k of t) o.push(k.localId + '=' + await hd(S + sid(x.id) + '-' + k.localId.replace(/^0+(?=.)/, '') + '/small'));
+            console.log('DIAG', x.id, '|', x.name, '|', c.length, 'sansFR', m.length, 'resteSansEN', r.length, '|', f.serie?.id, sid(x.id), o.join(' '), r.length && r.length < 6 ? r.map(k => k.localId).join() : '');
+          }
+          console.log('DIAG total', T, 'sans image', M);
           EOF
           node /tmp/d.mjs
