@@ -10,9 +10,18 @@ jobs:
         with: { ref: donnees }
       - run: |
           cat > /tmp/d.mjs <<'EOF'
-          const hd = async u => { try { const r = await fetch(u, { method: 'HEAD' }); return r.ok ? (r.headers.get('etag') || 'ok').slice(0, 16) + ' ' + r.headers.get('content-type') + ' ' + r.headers.get('content-length') : r.status; } catch { return 0; } };
-          const S = 'https://images.scrydex.com/pokemon/', A = 'https://assets.tcgdex.net/';
-          for (const k of ['swsh9_ja', 'swsh9a_ja', 'swsh10a_ja', 'swsh10p_ja', 'swsh10d_ja', 'swsh11_ja', 'swsh11a_ja', 'swsh12_ja', 'me55', 'me55c', 'me6', 'sve', 'mee', 'mep', 'svp', 'cp6_ja', 'pcg1_ja', 'adv1_ja', 'gym1', 'gym2']) console.log('DIAG', k, await hd(S + k + '-logo/logo'));
-          for (const u of ['fr/sv/sv01/logo', 'fr/me/me01/logo', 'fr/swsh/swsh1/logo', 'en/dp/dp1/logo', 'en/base/base1/logo']) for (const e of ['.png', '.webp']) console.log('DIAG', u + e, await hd(A + u + e));
+          const js = async u => { for (let i = 0; i < 3; i++) try { const r = await fetch(u.startsWith('http') ? u : 'https://api.tcgdex.net/v2/' + u); if (r.ok) return await r.json(); if (r.status === 404) return null; } catch {} return null; };
+          for (const q of ['name=Pikachu', 'dexId=25', 'dexId=eq:25', 'dexId=like:25', 'name=Mew', 'name=Nidoran', 'name=Ho-Oh', 'name=' + encodeURIComponent('Électhor'), 'name=M.%20Mime', 'name=' + encodeURIComponent('Évoli')]) { const l = await js('fr/cards?' + q); console.log('DIAG Q', q, l?.length, JSON.stringify(l?.slice(-1))); }
+          const noms = await js('https://raw.githubusercontent.com/mclem62-ship-it/Classeur-/main/noms.json');
+          const norm = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+          const L = noms.map((n, i) => [i + 1, ' ' + norm(n[0]) + ' ']).sort((a, b) => b[1].length - a[1].length);
+          const sp = n => { let t = ' ' + norm(n) + ' '; const r = []; for (const [i, k] of L) if (t.includes(k)) { r.push(i); t = t.replace(k, '  '); } return r; };
+          const all = (await js('fr/cards')).filter(c => !/^[A-Z]/.test(c.id)); const seen = new Set(), no = {}; let ok = 0; for (const c of all) { const r = sp(c.name); r.forEach(i => seen.add(i)); if (r.length) ok++; else no[c.name] = (no[c.name] || 0) + 1; }
+          console.log('DIAG total', all.length, 'reliees', ok, 'especes vues', seen.size, 'manquantes', noms.map((n, i) => [i + 1, n[0]]).filter(([i]) => !seen.has(i)).map(x => x.join('=')).join(' '));
+          const k = Object.entries(no).sort((a, b) => b[1] - a[1]); console.log('DIAG non', k.length, k.filter(([n]) => /(-ex|-EX|-GX|-V|VMAX|VSTAR| ex)$/.test(n)).map(x => x.join('×')).slice(0, 80).join(' | '));
+          let pk = 0, bad = []; const smp = k.map(x => x[0]); let i = 0; await Promise.all(Array.from({ length: 8 }, async () => { while (i < smp.length) { const n = smp[i++], c = all.find(c => c.name === n), j = await js('fr/cards/' + encodeURIComponent(c.id)); if (j?.category === 'Pokémon' || j?.category === 'Pokemon' || j?.hp) { pk++; bad.push(n + '=' + (j.dexId || []).join('/')); } } }));
+          console.log('DIAG pokemon non relies', pk, bad.join(' | '));
+          for (const u of ['sprites/pokemon/25.png', 'sprites/pokemon/1025.png', 'sprites/pokemon/other/official-artwork/1025.png', 'sprites/pokemon/other/home/25.png']) { const r = await fetch('https://raw.githubusercontent.com/PokeAPI/sprites/master/' + u, { method: 'HEAD' }); console.log('DIAG IMG', u, r.status, r.headers.get('content-length')); }
+          let z = 0; for (let n = 1; n <= 1025; n += 1) { if (n % 8 === 0 || n > 980) { const r = await fetch(`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${n}.png`, { method: 'HEAD' }); if (!r.ok) { z++; console.log('DIAG sprite', n, r.status); if (z > 5) break; } } }
           EOF
           node /tmp/d.mjs
