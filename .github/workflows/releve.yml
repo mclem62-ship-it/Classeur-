@@ -68,14 +68,14 @@ jobs:
             }
             return k;
           }
-          const key = process.env.POKETRACE_KEY, meta = {};
+          const key = process.env.POKETRACE_KEY, meta = {}, ck = c => c.id + '|' + (c.v || '') + (/^(en|de|es|it|pt)$/.test(c.lang) ? '|' + c.lang : '');
           let rate = null, ok = 0, ko = 0;
           for (const c of list) {
             if (!c?.id || !/^[a-z-]{2,6}$/i.test(c.lang || 'fr')) continue;
-            const o = out.cards[c.id + '|' + (c.v || '')] ??= { h: {} };
+            const o = out.cards[ck(c)] ??= { h: {} };
             try {
               const j = await get(`https://api.tcgdex.net/v2/${c.lang || 'fr'}/cards/${encodeURIComponent(c.id)}`), p = cardmarket(j, c.v || '');
-              meta[c.id] = { name: j.name, num: String(j.localId ?? ''), set: j.set?.name || '', t: Math.max(p?.t || 0, meta[c.id]?.t || 0), w: !!c.w || !!meta[c.id]?.w };
+              if ((c.lang || 'fr') === 'fr') meta[c.id] = { name: j.name, num: String(j.localId ?? ''), set: j.set?.name || '', t: Math.max(p?.t || 0, meta[c.id]?.t || 0), w: !!c.w || !!meta[c.id]?.w };
               if (p) o.h[today] = { ...o.h[today], ...p };
               ok++;
             } catch (e) { ko++; console.log('Cardmarket', c.id, e.message); }
@@ -214,14 +214,14 @@ jobs:
           const clean = x => String(x).replace(/[^\p{L}\p{N} .'()-]/gu, '').slice(0, 80);
           const since = new Date(Date.parse(today) - 30 * 864e5).toISOString().slice(0, 10), alerts = [];
           for (const c of list) {
-            const w = c?.w, o = out.cards[c?.id + '|' + (c?.v || '')], t = o?.h?.[today]?.t;
+            const w = c?.w, o = c && out.cards[ck(c)], t = o?.h?.[today]?.t;
             if (!w || !t) continue;
-            const fr = c.v && F.c[c.id]?.x ? null : F.c[c.id], now = fv(fr?.h?.[today]?.[FE[w.e]]), f = w.f > 0 ? w.f : 1, est = now ?? t * f;
+            const fr = (c.lang || 'fr') !== 'fr' || c.v && F.c[c.id]?.x ? null : F.c[c.id], now = fv(fr?.h?.[today]?.[FE[w.e]]), f = w.f > 0 ? w.f : 1, est = now ?? t * f;
             const past = now ? Object.entries(fr.h).filter(([d]) => d >= since).map(([, h]) => fv(h[FE[w.e]])).filter(Boolean) : Object.entries(o.h).filter(([d, h]) => d >= since && h.t).map(([, h]) => h.t), cur = now ?? t, max = Math.max(...past);
             const why = w.p && est <= w.p ? `prix visé de ${eur(w.p)} atteint` : w.d && cur <= max * (1 - w.d / 100) ? `baisse de ${Math.round((1 - cur / max) * 100)} % en 30 jours` : '';
             if (!why) { if (o.al && cur > o.al.t * 1.05) delete o.al; continue; }
             if (o.al && o.al.p === (w.p || 0) && cur > o.al.t * 0.95 && !!o.al.f === !!now) continue; // déjà signalée
-            alerts.push({ o, al: { t: Math.round(cur * 100) / 100, p: w.p || 0, ...(now ? { f: 1 } : {}) }, name: clean(w.n), line: `- **${clean(w.n)}** (${clean(w.e)}) : environ **${eur(est)}**, ${why}. ${now ? 'Offres Cardmarket en français (données : ValoTCG).' : w.fr ? 'Estimation pour la carte française.' : 'Cote toutes langues.'}` });
+            alerts.push({ o, al: { t: Math.round(cur * 100) / 100, p: w.p || 0, ...(now ? { f: 1 } : {}) }, name: clean(w.n), line: `- **${clean(w.n)}** (${clean(w.e)}) : environ **${eur(est)}**, ${why}. ${now ? 'Offres Cardmarket en français (données : ValoTCG).' : w.fr ? 'Estimation pour votre carte.' : c.lang === 'ja' ? 'Cote de la version japonaise.' : 'Cote toutes langues.'}` });
           }
           if (process.env.TEST === 'true') alerts.push({ o: {}, name: 'TEST', line: '- **Ceci est un test.** Les vraies alertes arriveront de la même façon.' });
           if (alerts.length) {
