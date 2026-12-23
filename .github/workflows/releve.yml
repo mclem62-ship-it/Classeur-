@@ -33,6 +33,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           TEST: ${{ inputs.test }}
           VALO_KEY: ${{ secrets.VALO_KEY }}
+          PPT_KEY: ${{ secrets.PPT_KEY }}
         run: |
           node --input-type=module <<'EOF'
           import fs from 'node:fs';
@@ -68,7 +69,7 @@ jobs:
             }
             return k;
           }
-          const key = process.env.POKETRACE_KEY, meta = {}, ck = c => c.id + '|' + (c.v || '') + (/^(en|de|es|it|pt)$/.test(c.lang) ? '|' + c.lang : '');
+          const key = process.env.POKETRACE_KEY, meta = {}, tp = {}, ck = c => c.id + '|' + (c.v || '') + (/^(en|de|es|it|pt)$/.test(c.lang) ? '|' + c.lang : '');
           let rate = null, ok = 0, ko = 0;
           // Collections japonaises absentes de TCGdex : liste et prix de TCGCSV (données TCGplayer), relevés ici puis servis depuis ce dépôt
           const XJ = { 24956: 'M7', 24945: 'MG', 24793: 'MEE', 24794: 'MEM', 24792: 'MEZ', 24607: 'MP1', 24445: 'MBD', 24972: 'MA', 23876: 'S-P', 23881: 'SM-P', 23908: 'XY-P', 24342: 'BW-P', 24023: 'L-P', 24136: 'DPt-P', 24138: 'PCG-P', 24140: 'ADV-P', 23859: 'SI', 23847: 'S8a-P', 23838: 'S8a-G', 23869: 'SMP2', 23887: 'XY', 24001: 'Pt4', 24000: 'Pt3', 23999: 'Pt2', 23998: 'Pt1', 24027: 'DP6', 24025: 'L1a', 24026: 'L1b', 24021: 'L2', 24022: 'LL', 24024: 'L3', 23894: 'BW1b', 23893: 'BW1a', 23895: 'BW2', 23896: 'BW3a', 23897: 'BW3b', 23898: 'BW4', 23910: 'DS', 23900: 'BW5b', 23899: 'BW5a', 23901: 'BW6a', 23902: 'BW6b', 23903: 'BW7', 23905: 'BW8b', 23911: 'SC', 23906: 'BW9', 23912: 'EBB', 23915: 'XY1b', 23914: 'XY1a', 23918: 'XY2', 23919: 'XY3', 23920: 'XY4', 23922: 'XY5b', 23921: 'XY5a', 23923: 'XY6', 23924: 'XY7', 23926: 'XY8b', 23925: 'XY8a', 23927: 'XY9', 23970: 'CP3', 23913: 'XY10', 23972: 'CP4', 23916: 'XY11a', 23917: 'XY11b', 23981: 'CP5', 23982: 'CP6', 23674: 'SM0', 23617: 'S1H', 23616: 'S1W', 23633: 'S1a', 23618: 'S2', 23634: 'S2a', 23619: 'S3', 23635: 'S3a', 23620: 'S4', 23643: 'S4a', 23636: 'S5a', 23637: 'S6a', 23626: 'S7R', 23638: 'S8a', 23641: 'S10b', 24139: 'ADV2', 24128: 'ADV3', 24124: 'ADV4', 24119: 'ADV5', 24053: 'PCG10' };
@@ -101,11 +102,18 @@ jobs:
             if (!c?.id || !/^[a-z-]{2,6}$/i.test(c.lang || 'fr')) continue;
             const o = out.cards[ck(c)] ??= { h: {} };
             const jp = jx(c);
+            if (jp && c.g) tp[c.id + '|' + (c.v || '')] = { t: (c.v && jp.x[4]) || jp.x[3] || jp.x[4], ja: 1 };
             if (jp) { try {
               if (!o.h[today]?.t) { const q = quote(byId(XP[jp.g] ??= await tcs(jp.g + '/prices'))[(c.v && jp.x[4]) || jp.x[3] || jp.x[4]], c.v); if (q) { const e = await usdEur(), r2 = n => n > 0 ? Math.round(n * e * 100) / 100 : null; o.h[today] = { ...o.h[today], t: r2(q.t), l: r2(q.l), u: 1 }; } }
               ok++; } catch (e) { ko++; console.log('Japon', c.id, e.message); } continue; }
             try {
               const j = await get(`https://api.tcgdex.net/v2/${c.lang || 'fr'}/cards/${encodeURIComponent(c.id)}`), p = cardmarket(j, c.v || '');
+              if (c.g) {
+                // numéro TCGplayer de la bonne version, pour les prix gradés
+                const l = (j.variants_detailed || []).filter(x => x.thirdParty?.tcgplayer), h = x => /holo|reverse/i.test(x.type || ''), s = [...l].sort((a, b) => (h(a) !== !!c.v) - (h(b) !== !!c.v) || /1st|first/i.test(a.subtype || '') - /1st|first/i.test(b.subtype || ''));
+                const T = j.pricing?.tcgplayer || {}, t = s[0]?.thirdParty.tcgplayer ?? (c.v ? T.holofoil || T['reverse-holofoil'] || T.normal : T.normal || T.holofoil)?.productId;
+                if (t) tp[c.id + '|' + (c.v || '')] = { t, ja: c.lang === 'ja' ? 1 : 0 };
+              }
               if ((c.lang || 'fr') === 'fr') meta[c.id] = { name: j.name, num: String(j.localId ?? ''), set: j.set?.name || '', t: Math.max(p?.t || 0, meta[c.id]?.t || 0), w: !!c.w || !!meta[c.id]?.w };
               if (p) o.h[today] = { ...o.h[today], ...p };
               ok++;
@@ -238,6 +246,31 @@ jobs:
             const priced = l => l.filter(x => Object.keys(F.c[x]?.h || {}).length).length;
             console.log(`Prix français : ${priced(top)} carte(s) sur ${top.length} suivies chaque jour, ${priced(low)} sur ${low.length} suivies chaque mois ; ${F.q.i.length} fiches lues sur 250, remise à zéro le ${F.q.r}`);
           } catch (e) { console.log('Prix français :', e.message); }
+          // Prix par note des cartes gradées (PokemonPriceTracker, ventes eBay aux États-Unis), chiffrés eux aussi
+          const pk = process.env.PPT_KEY, G = { c: {} };
+          if (pk) try {
+            const S = crypto.subtle, te = new TextEncoder(), b64 = b => Buffer.from(b).toString('base64'), un = x => new Uint8Array(Buffer.from(x, 'base64')), rnd = n => crypto.getRandomValues(new Uint8Array(n));
+            const aes = raw => S.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']), robot = await aes(await S.digest('SHA-256', te.encode('classeur:' + pk))), old = read('data/gr.json', null);
+            if (old) try { const K = await aes(await S.decrypt({ name: 'AES-GCM', iv: un(old.r.iv) }, robot, un(old.r.k))); Object.assign(G, JSON.parse(new TextDecoder().decode(await S.decrypt({ name: 'AES-GCM', iv: un(old.iv) }, K, un(old.data))))); } catch { console.log('Cartes gradées : ancien fichier illisible, on repart de zéro'); }
+            const want = [...new Set(list.filter(c => c?.g).map(c => c.id + '|' + (c.v || '')))].filter(k => tp[k]); let n = 0;
+            for (const k of want.filter(k => G.c[k]?.s !== today).sort((a, b) => String(G.c[a]?.s || '') < String(G.c[b]?.s || '') ? -1 : 1).slice(0, 45)) {
+              const r = await fetch('https://www.pokemonpricetracker.com/api/v2/cards?' + new URLSearchParams({ tcgPlayerId: tp[k].t, includeEbay: 'true', days: 3, limit: 1, ...(tp[k].ja ? { language: 'japanese' } : {}) }), { headers: { Authorization: 'Bearer ' + pk }, signal: AbortSignal.timeout(20000) });
+              if ([401, 403, 429].includes(r.status)) { console.log('Cartes gradées : HTTP', r.status); break; }
+              const o = G.c[k] ??= { h: {} };
+              if (r.ok) {
+                const j = await r.json(), d = [].concat(j.data ?? j)[0], e = await usdEur(), Q = {};
+                for (const [g, x] of Object.entries(d?.ebay?.salesByGrade || {})) { const s = x?.smartMarketPrice, p = s?.price > 0 && s.confidence !== 'low' ? s.price : x?.medianPrice > 0 ? x.medianPrice : x?.averagePrice; if (p > 0 && /^[a-z]+\d/i.test(g)) Q[g.toLowerCase()] = [Math.round(p * e * 100) / 100, x.count ?? null, String(x.lastSaleDate || '').slice(0, 10)]; }
+                o.s = today; o.q = Q; if (Object.keys(Q).length) { n++; o.h[today] = Object.fromEntries(Object.entries(Q).map(([g, x]) => [g, x[0]])); }
+              } else { o.s = today; console.log('Cartes gradées', k, 'HTTP', r.status); }
+              await wait(1200);
+            }
+            if (want.length || old) {
+              const K = rnd(32), iv = rnd(12), riv = rnd(12), apps = [];
+              for (const p of pubs.slice(-5)) apps.push(b64(await S.encrypt('RSA-OAEP', await S.importKey('jwk', p, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']), K)));
+              fs.writeFileSync('data/gr.json', JSON.stringify({ iv: b64(iv), data: b64(await S.encrypt({ name: 'AES-GCM', iv }, await aes(K), te.encode(JSON.stringify(G)))), r: { iv: b64(riv), k: b64(await S.encrypt({ name: 'AES-GCM', iv: riv }, robot, K)) }, apps }));
+              console.log(`Cartes gradées : ${n} relevée(s), ${want.filter(k => Object.keys(G.c[k]?.q || {}).length).length} avec un prix sur ${want.length}`);
+            }
+          } catch (e) { console.log('Cartes gradées :', e.message); }
           const FE = { Mint: 'NM', 'Near Mint': 'NM', Excellent: 'EX', Good: 'GD', 'Light Played': 'LP', Played: 'PL', Poor: 'PO' }, fv = q => q ? q[1] ?? q[0] : null;
 
           // Alertes : cartes souhaitées dont le prix baisse
@@ -247,6 +280,13 @@ jobs:
           for (const c of list) {
             const w = c?.w, o = c && out.cards[ck(c)], t = o?.h?.[today]?.t;
             if (!w || !t) continue;
+            if (w.g) { // carte gradée : le montant n'est pas écrit ici, le dépôt est public
+              const x = G.c[c.id + '|' + (c.v || '')], p = x?.h?.[today]?.[w.g]; if (!p) continue;
+              const mx = Math.max(...Object.entries(x.h).filter(([d]) => d >= since).map(([, h]) => h[w.g] || 0)), y = w.p && p <= w.p ? 'prix visé atteint' : w.d && p <= mx * (1 - w.d / 100) ? `baisse de ${Math.round((1 - p / mx) * 100)} % en 30 jours` : '', al = { t: p, p: w.p || 0, g: w.g };
+              if (!y) { delete o.al; continue; }
+              if (o.al?.g === w.g && o.al.p === al.p) continue;
+              alerts.push({ o, al: { ...al, t: 1e9 }, name: clean(w.n), line: `- **${clean(w.n)}** (${clean(w.e)}) : ${y}. Ouvrez votre classeur pour voir le prix.` }); continue;
+            }
             const fr = (c.lang || 'fr') !== 'fr' || c.v && F.c[c.id]?.x ? null : F.c[c.id], now = fv(fr?.h?.[today]?.[FE[w.e]]), f = w.f > 0 ? w.f : 1, est = now ?? t * f;
             const past = now ? Object.entries(fr.h).filter(([d]) => d >= since).map(([, h]) => fv(h[FE[w.e]])).filter(Boolean) : Object.entries(o.h).filter(([d, h]) => d >= since && h.t).map(([, h]) => h.t), cur = now ?? t, max = Math.max(...past);
             const why = w.p && est <= w.p ? `prix visé de ${eur(w.p)} atteint` : w.d && cur <= max * (1 - w.d / 100) ? `baisse de ${Math.round((1 - cur / max) * 100)} % en 30 jours` : '';
@@ -280,6 +320,7 @@ jobs:
           git add data/prices.json
           [ -f data/fr.json ] && git add data/fr.json
           [ -f data/ja.json ] && git add data/ja.json
+          [ -f data/gr.json ] && git add data/gr.json
           git diff --cached --quiet && exit 0
           git commit -m "Relevé des prix"
           git pull --rebase -X theirs
