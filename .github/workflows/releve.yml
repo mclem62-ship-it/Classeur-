@@ -155,26 +155,39 @@ jobs:
             };
             // 1. prix du jour des cartes chères, 2. reconnaissance de nouvelles cartes, 3. leurs prix, 4. tour mensuel des autres
             F.e ??= {}; if (F.n?.d !== today) F.n = { d: today, c: 0 };
+            // séries dont le nom diffère chez Valo
+            const ALIAS = { '30th': '30e Anniversaire', '30th-c': '30e Anniversaire', swshp: 'Promos Épée et Bouclier', svp: 'Promos Écarlate et Violet', smp: 'Promos Soleil et Lune', xyp: 'Promos XY', bwp: 'Promos Noir et Blanc', mep: 'Promos Méga-Évolution' };
+            const code = id => id.slice(0, id.lastIndexOf('-')), promo = id => /^Promos/.test(ALIAS[code(id)] || ''), digits = x => n0(x).replace(/^[a-z]+0*(?=\d)/, '');
+            if (F.v !== 2) { for (const id of Object.keys(F.t)) if (ALIAS[code(id)]) delete F.t[id]; F.n.c = Math.min(F.n.c, 35); F.v = 2; }
             let left = process.env.GITHUB_EVENT_NAME === 'push' ? 5 : 60; // un ajout de carte doit rester rapide
             try {
               await prices(top.filter(x => F.c[x] && F.c[x].s !== today));
-              const pick = (l, m) => l.filter(x => (x.language || 'fr') === 'fr' && n0(x.printed_number || x.number) === n0(m.num) && alike(x.name, m.name) > .5);
+              const pick = (l, m, id) => {
+                l = l.filter(x => (x.language || 'fr') === 'fr');
+                if (code(id) === '30th-c') { // Collection Classique : numéros d'origine (« BS 58 »), donc par nom, s'il n'y a qu'une possibilité
+                  const c = l.filter(x => /^[a-z]+ ?\d+$/i.test(String(x.printed_number || x.number).split('/')[0].trim()) && alike(x.name, m.name) > .8);
+                  return c.length === 1 ? c : [];
+                }
+                const same = promo(id) ? (a, b) => digits(a) === digits(b) : (a, b) => n0(a) === n0(b);
+                return l.filter(x => [x.printed_number, x.number].some(n => n && same(n, m.num)) && alike(x.name, m.name) > .5);
+              };
               for (const id of all.filter(x => !F.c[x] && !(F.t[x] > month))) {
                 if (F.n.c >= 60 || left-- <= 0 || F.q.full || F.q.c >= 380) break;
                 if (low.includes(id) && room() <= 0) break; // les cartes chères sont en tête de liste
-                const m = meta[id]; let hit = null;
-                if (!(m.set in F.e)) {
-                  const word = norm(m.set).split(' ').sort((a, b) => b.length - a.length)[0] || '', l = word.length > 1 ? (await api('/editions?' + new URLSearchParams({ game: 'pokemon', language: 'fr', q: word, page_size: 100 }))).items || [] : [];
-                  const best = l.map(x => [alike(x.name, m.set), x.edition_id ?? x.id]).sort((a, b) => b[0] - a[0])[0];
-                  F.e[m.set] = best && best[0] > .7 ? best[1] : 0; F.n.c++; await wait(6500);
+                const m = meta[id], want = ALIAS[code(id)] || m.set, ek = ALIAS[code(id)] ? code(id) : m.set; let hit = null;
+                if (!(ek in F.e)) {
+                  const word = norm(want).split(' ').sort((a, b) => b.length - a.length)[0] || '', l = word.length > 1 ? (await api('/editions?' + new URLSearchParams({ game: 'pokemon', language: 'fr', q: word, page_size: 100 }))).items || [] : [];
+                  const best = l.map(x => [alike(x.name, want), x.edition_id ?? x.id, x.name]).sort((a, b) => b[0] - a[0])[0];
+                  F.e[ek] = best && best[0] > .7 ? best[1] : 0; if (!F.e[ek]) console.log('Prix français : série non trouvée pour', ek, best ? '(au plus près : ' + best[2] + ')' : ''); F.n.c++; await wait(6500);
                 }
                 F.n.c++;
-                if (F.e[m.set]) {
-                  const l = (await api('/cards?' + new URLSearchParams({ game: 'pokemon', language: 'fr', edition_id: F.e[m.set], q: m.name.slice(0, 80), page_size: 10 }))).items || []; seen(l.map(x => x.card_id));
-                  hit = pick(l, m)[0];
+                if (F.e[ek]) {
+                  const q = code(id) === '30th' && +m.num >= 10 ? String(+m.num) : m.name.slice(0, 80);
+                  const l = (await api('/cards?' + new URLSearchParams({ game: 'pokemon', language: 'fr', edition_id: F.e[ek], q, page_size: 10 }))).items || []; seen(l.map(x => x.card_id));
+                  hit = pick(l, m, id)[0];
                 } else {
-                  const l = (await api('/analysis/identify?' + new URLSearchParams({ q: `${m.name} ${m.num} ${m.set}`.slice(0, 120), game: 'pokemon', language: 'fr' }))).candidates || [], ok = pick(l.map(x => x.card), m); seen(l.map(x => x.card?.card_id));
-                  hit = ok.find(x => alike(x.edition?.name, m.set) > .6) || (/[a-z]/i.test(m.num) && ok.length === 1 ? ok[0] : null);
+                  const l = (await api('/analysis/identify?' + new URLSearchParams({ q: `${m.name} ${m.num} ${want}`.slice(0, 120), game: 'pokemon', language: 'fr' }))).candidates || [], ok = pick(l.map(x => x.card), m, id); seen(l.map(x => x.card?.card_id));
+                  hit = ok.find(x => alike(x.edition?.name, want) > .6 || (promo(id) && /promo/i.test(x.edition?.name))) || (/[a-z]/i.test(m.num) && ok.length === 1 ? ok[0] : null);
                 }
                 if (hit) F.c[id] = { i: hit.card_id, x: (hit.variants || []).includes('reverse') ? 1 : 0, h: {} }; else { F.t[id] = today; console.log('Prix français : pas de correspondance sûre pour', id); }
                 await wait(6500);
