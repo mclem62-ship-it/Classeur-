@@ -60,6 +60,8 @@ dialog::backdrop{background:#0009}@media(max-width:600px){dialog{margin:auto 0 0
 .in{padding:18px 16px 28px;display:grid;gap:16px}.dh{display:flex;justify-content:space-between;gap:12px;align-items:start}
 .q{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px}.q button{grid-column:1/-1}
 #sets{grid-column:1/-1;max-height:264px;overflow:auto;border:1px solid var(--line);border-radius:10px}#sets button{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;font-weight:400}#sets p{padding:10px 14px}
+#fm{position:sticky;bottom:0;border:1px solid var(--line);box-shadow:0 -6px 20px #0003;padding:12px}#fm label{font-size:13px}#res .own{color:var(--cm);font-weight:700}
+#res button[aria-pressed]{position:relative}#res button[aria-pressed]::after{content:"";position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;background:var(--bg);border:2px solid var(--ink)}#res button[aria-pressed=true]::after{content:"✓";background:var(--cm);border-color:#fff;color:#fff;display:grid;place-items:center;font-weight:700;font-size:16px}#res button[aria-pressed=true] .im{outline:3px solid var(--cm);outline-offset:-1px}
 #res{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px}#res button{border:0;padding:0;background:none;text-align:left;font-size:13px;line-height:1.3;font-weight:400}#res b{display:block;font-size:14px;margin-top:4px}
 .f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .top{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center}.big{font-size:38px;font-weight:700;line-height:1.1}
@@ -72,7 +74,8 @@ summary{cursor:pointer;min-height:44px;padding-top:10px}
 </style>
 <dialog id="dAdd" aria-labelledby="tAdd"><div class="in"><div class="dh"><h2 id="tAdd">Ajouter une carte</h2><button data-x>Fermer</button></div>
  <form class="q" id="fs"><label>Nom<input id="qn" placeholder="Dracaufeu" autocomplete="off"></label><label>Numéro<input id="qi" placeholder="4/102" autocomplete="off"></label><label style="grid-column:1/-1">Collection<input id="qs" type="search" placeholder="Écarlate et Violet, Évolutions…" autocomplete="off"></label><div id="sets" hidden></div><button class="main">Chercher</button></form>
- <p id="msg" class="soft" role="status"></p><div id="res"></div>
+ <p id="msg" class="soft" role="status"></p><div class="row" id="mb" hidden><button id="mOn" aria-pressed="false">Sélectionner plusieurs cartes</button><button id="mAll" hidden>Tout sélectionner</button></div><div id="res"></div>
+ <form id="fm" class="box" hidden><b id="mN" role="status"></b><div class="f"><label>État de ces cartes<select id="mE"><option>Mint</option><option selected>Near Mint</option><option>Excellent</option><option>Good</option><option>Light Played</option><option>Played</option><option>Poor</option></select></label><label>Version<select id="mV"><option value="">Normale</option><option value="-holo">Holo / reverse</option></select></label></div><button class="main" id="mGo"></button></form>
  <form id="fa" hidden class="box"><h3 id="sel"></h3><div class="f">
   <label>Version<select id="aV"><option value="">Normale</option><option value="-holo">Holo / reverse</option></select></label>
   <label>État<select id="aE"><option>Mint</option><option selected>Near Mint</option><option>Excellent</option><option>Good</option><option>Light Played</option><option>Played</option><option>Poor</option></select></label>
@@ -103,7 +106,9 @@ const num=s=>{const n=parseFloat(String(s).replace(/\s/g,'').replace(',','.'));r
 const pct=(a,b)=>a>0&&b!=null?(b-a)/a*100:null,sp=p=>p==null?'':(p>=0?'+':'−')+Math.abs(p).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %';
 let demo=false,range=30,cur=null,pick=null,busy=false,setNames=null,cards=[],apiKey='';
 try{cards=JSON.parse(localStorage.getItem(KEY))||[];apiKey=localStorage.getItem(KK)||''}catch{}
-function save(){if(demo)return;try{localStorage.setItem(KEY,JSON.stringify(cards))}catch{toast("Enregistrement impossible dans ce navigateur. Ouvrez l'appli hors navigation privée.")}}
+/* les moyennes ne servent qu'au premier et au dernier relevé : on allège les autres jours */
+function slim(){for(const c of cards){const k=Object.keys(c.hist).filter(d=>c.hist[d].t!=null).sort();for(const d of k.slice(1,-1)){const h=c.hist[d];if('l'in h)c.hist[d]={t:h.t,...(h.e!=null?{e:h.e}:{})}}}}
+function save(){if(demo)return;slim();try{localStorage.setItem(KEY,JSON.stringify(cards))}catch{toast("Enregistrement impossible dans ce navigateur. Ouvrez l'appli hors navigation privée.")}}
 let tt;function toast(m,undo){const t=$('toast'),b=t.lastElementChild;t.firstElementChild.textContent=m;b.hidden=!undo;b.onclick=()=>{undo();t.hidden=true};t.hidden=false;
  const o=document.querySelector('dialog[open]');(o||document.body).append(t);clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,7000)}
 
@@ -137,7 +142,7 @@ async function pull(){if(demo||!ghOk()||!cards.length)return false;let j;try{j=a
 let pq=Promise.resolve();function push(gone){if(demo||!gh.tok||!ghOk())return Promise.resolve(null);return pq=pq.catch(()=>{}).then(()=>push1(gone).catch(e=>{if(e.status!==409)throw e;return new Promise(r=>setTimeout(r,2500)).then(()=>push1(gone))}))}
 async function push1(gone){const u='https://api.github.com/repos/'+gh.repo+'/contents/data/cards.json',H={Authorization:'Bearer '+gh.tok,Accept:'application/vnd.github+json'};let sha,old=[];
  try{const j=await get(u+'?t='+Date.now(),H);sha=j.sha;old=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\s/g,'')),c=>c.charCodeAt(0))))}catch(e){if(e.status!==404)throw e}
- const m=new Map(old.map(c=>[ck(c),c]));if(gone&&!cards.some(c=>ck(c)===gone))m.delete(gone);for(const c of cards)m.set(ck(c),{id:c.id,lang:c.lang,v:c.v||'',...(c.pt?{pt:c.pt}:{})});
+ const m=new Map(old.map(c=>[ck(c),c]));for(const g of[].concat(gone||[]))if(!cards.some(c=>ck(c)===g))m.delete(g);for(const c of cards)m.set(ck(c),{id:c.id,lang:c.lang,v:c.v||'',...(c.pt?{pt:c.pt}:{})});
  const t=JSON.stringify([...m.values()],null,1);if(sha&&t===JSON.stringify(old,null,1))return true;
  const r=await fetch(u,{method:'PUT',headers:H,body:JSON.stringify({message:'Liste des cartes suivies',content:btoa(Array.from(new TextEncoder().encode(t),b=>String.fromCharCode(b)).join('')),...(sha?{sha}:{})})});if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return true}
 const ghErr=e=>e.status===401?'Jeton GitHub refusé ou expiré.':e.status===403||e.status===404?"Accès refusé : vérifiez le nom du dépôt et le droit « Contents : read and write » du jeton.":e.status===409?'Conflit de synchronisation. Réessayez.':'GitHub injoignable. Réessayez plus tard.';
@@ -146,11 +151,11 @@ let rate=null;async function usd(){if(!rate)rate=(await get('https://api.frankfu
 let lastPT=0;async function pt(path){const w=lastPT+2100-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));lastPT=Date.now();return get('https://api.poketrace.com/v2/'+path,{'X-API-Key':apiKey})}
 async function upd(c){const j=await get(API+c.lang+'/cards/'+encodeURIComponent(c.id)),p=cmPrice(j,c.v),d=day(),pid=j.pricing?.cardmarket?.idProduct??j.variants_detailed?.map(x=>x.thirdParty?.cardmarket).find(x=>x>0);c.cm=pid>0?+pid:null;if(p){c.sub=p.sub;delete p.sub;c.hist[d]={...c.hist[d],...p}}c.seen=d;c.none=!p}
 async function updEb(c){const r=await pt('cards/'+encodeURIComponent(c.pt)),v=ebPrice(r.data||r),k=ratios((r.data||r).prices);if(Object.keys(k).length)c.k=k;if(v){const k=await usd();c.hist[day()]={...c.hist[day()],e:Math.round(v*k*100)/100}}c.ebSeen=day()}
-async function refresh(force){if(demo||busy||!cards.length)return;const d=day(),todo=cards.filter(c=>force||c.seen!==d||c.cm===undefined);const eb=apiKey?cards.filter(c=>c.pt&&(force||c.ebSeen!==d)):[];
+let again=false;async function refresh(force){if(busy)again=true;if(demo||busy||!cards.length)return;const d=day(),todo=cards.filter(c=>force||c.seen!==d||c.cm===undefined);const eb=apiKey?cards.filter(c=>c.pt&&(force||c.ebSeen!==d)):[];
  if(!todo.length&&!eb.length)return status();busy=true;$('refresh').disabled=true;let n=0,ko=0,ek=0;const q=[...todo];
  await Promise.all([1,2,3,4].map(async()=>{for(let c;c=q.shift();){try{await upd(c)}catch{ko++}$('status').textContent=`Relevé des prix : ${++n} sur ${todo.length}`}}));save();render();
  for(const c of eb){$('status').textContent='Relevé eBay : '+c.name;try{await updEb(c)}catch{ek++}}
- busy=false;$('refresh').disabled=false;save();render();if(ko)$('status').textContent=ko===todo.length?NET:`${ko} carte(s) non actualisée(s). Réessayez avec Actualiser.`;else if(ek)$('status').textContent=`Cardmarket à jour, mais ${ek} relevé(s) eBay en échec : vérifiez la clé et le quota PokeTrace.`}
+ busy=false;$('refresh').disabled=false;save();render();if(again){again=false;if(!ko)return refresh()}if(ko)$('status').textContent=ko===todo.length?NET:`${ko} carte(s) non actualisée(s). Réessayez avec Actualiser.`;else if(ek)$('status').textContent=`Cardmarket à jour, mais ${ek} relevé(s) eBay en échec : vérifiez la clé et le quota PokeTrace.`}
 const NET="Service de prix injoignable. Vérifiez la connexion. Si vous êtes dans un aperçu, ouvrez l'appli dans votre navigateur.";
 function status(){if(busy)return;const s=cards.map(c=>c.seen).filter(Boolean).sort();$('status').textContent=!cards.length?'':demo?'Relevés fictifs sur 90 jours':s.length?'Prix Cardmarket relevés le '+fd(ts(s[0]),1):''}
 
@@ -219,7 +224,7 @@ document.querySelectorAll('dialog').forEach(d=>{d.addEventListener('click',e=>{i
 $('ranges').onclick=e=>{const b=e.target.closest('[data-r]');if(b){range=+b.dataset.r;render()}};
 $('find').oninput=$('sort').onchange=render;$('refresh').onclick=()=>refresh(true);
 $('list').onclick=e=>{const b=e.target.closest('[data-u]');if(b)view(cards.find(c=>c.uid===+b.dataset.u))};
-$('openAdd').onclick=$('add2').onclick=()=>{if(demo)return toast('Quittez la démo pour ajouter vos cartes.');$('dAdd').showModal()};
+$('openAdd').onclick=$('add2').onclick=()=>{if(demo)return toast('Quittez la démo pour ajouter vos cartes.');if(shown.length)drawRes();$('dAdd').showModal()};
 const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),n0=x=>String(x).trim().replace(/^0+(?=.)/,'').toLowerCase();
 let sets=null,setSel=null,setCards=null,seq=0;
 async function loadSets(){if(!sets){sets=(await get(API+'fr/sets')).filter(x=>!/^[A-Z]/.test(x.id)).reverse();setNames=Object.fromEntries(sets.map(x=>[x.id,x.name]))}return sets}
@@ -227,10 +232,26 @@ const found=()=>{const w=norm($('qs').value).split(' ');return sets.filter(x=>{c
 async function showSets(){try{await loadSets()}catch{$('msg').textContent=NET;return}if(setSel)return;const l=found();$('sets').hidden=false;
  $('sets').innerHTML=l.length?l.map(x=>`<button type="button" data-s="${esc(x.id)}"><span>${esc(x.name)}</span><span class="soft">${x.cardCount?.total?+x.cardCount.total+' cartes':''}</span></button>`).join(''):'<p class="soft">Aucune collection ne correspond.</p>'}
 async function pickSet(x){setSel=x;setCards=null;$('qs').value=x.name;$('sets').hidden=true;await search()}
+let multi=false,shown=[];const picks=new Map();
 function showCards(r,lang,m){const sn=c=>setSel?.name||setNames?.[c.id.slice(0,c.id.lastIndexOf('-'))]||c.id;$('msg').textContent=m;
- $('res').innerHTML=r.map((c,i)=>`<button type="button" data-i="${i}">${img({img:c.image,num:c.localId})}<b>${esc(c.name)}</b>${esc(sn(c))} · ${esc(c.localId)}</button>`).join('');const names=r.map(sn);
- $('res').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const c=r[b.dataset.i];pick={id:c.id,lang,name:c.name,num:String(c.localId),set:names[b.dataset.i],img:c.image||''};$('sel').textContent=`${pick.name} · ${pick.set} · n° ${pick.num}`;$('fa').hidden=false;$('fa').scrollIntoView({block:'end'})}}
-async function search(){const my=++seq,q=$('qn').value.trim(),n=n0($('qi').value.split('/')[0]),pl=t=>t+' carte'+(t>1?'s':'');$('fa').hidden=true;$('res').innerHTML='';
+ shown=r.map(c=>({id:c.id,lang,name:c.name,num:String(c.localId),set:sn(c),img:c.image||''}));drawRes()}
+function drawRes(){const own={};for(const c of cards)own[c.id]=(own[c.id]||0)+c.qty;$('mb').hidden=shown.length<2&&!multi;
+ $('res').innerHTML=shown.map((c,i)=>`<button type="button" data-i="${i}"${multi?` aria-pressed="${picks.has(c.id)}"`:''}>${img(c)}<b>${esc(c.name)}</b>${esc(c.set)} · ${esc(c.num)}${own[c.id]?`<br><span class="own">Déjà ×${+own[c.id]}</span>`:''}</button>`).join('');mBar()}
+function mBar(){const n=picks.size,left=shown.some(c=>!picks.has(c.id));$('mOn').textContent=multi?'Annuler la sélection':'Sélectionner plusieurs cartes';$('mOn').setAttribute('aria-pressed',multi);$('mAll').hidden=!multi||!shown.length;$('mAll').textContent=left?`Tout sélectionner (${shown.length})`:'Tout désélectionner';
+ $('fm').hidden=!multi||!n;$('mN').textContent=n+' carte'+(n>1?'s':'')+' sélectionnée'+(n>1?'s':'');$('mGo').textContent=n>1?`Ajouter ces ${n} cartes`:'Ajouter cette carte'}
+function mOff(){multi=false;picks.clear();$('fm').hidden=true}
+$('mOn').onclick=()=>{if(multi)mOff();else{multi=true;$('fa').hidden=true}drawRes()};
+$('mAll').onclick=()=>{const left=shown.some(c=>!picks.has(c.id));for(const c of shown)left?picks.set(c.id,c):picks.delete(c.id);drawRes()};
+$('res').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const c=shown[b.dataset.i];
+ if(multi){picks.has(c.id)?picks.delete(c.id):picks.set(c.id,c);b.setAttribute('aria-pressed',picks.has(c.id));return mBar()}
+ pick=c;$('sel').textContent=`${c.name} · ${c.set} · n° ${c.num}`;$('fa').hidden=false;$('fa').scrollIntoView({block:'end'})};
+$('fm').onsubmit=async e=>{e.preventDefault();const v=$('mV').value,etat=$('mE').value,t=Date.now(),neu=[],plus=[];if(!picks.size)return;
+ for(const p of picks.values()){const o=cards.find(c=>c.id===p.id&&(c.v||'')===v&&c.etat===etat);if(o){o.qty++;plus.push(o)}else{const c={uid:t+neu.length,...p,v,etat,qty:1,buy:null,hist:{},sales:[]};neu.push(c)}}
+ cards.push(...neu);save();$('dAdd').close();clearAdd();render();navigator.storage?.persist?.().catch(()=>{});
+ toast([neu.length?`${neu.length} carte${neu.length>1?'s ajoutées':' ajoutée'}`:'',plus.length?`${plus.length} déjà présente${plus.length>1?'s':''} : quantité +1`:''].filter(Boolean).join(', ')+'.',()=>{cards=cards.filter(c=>!neu.includes(c));for(const o of plus)o.qty--;save();render();pushT(neu.map(ck))});
+ pushT();await refresh()};
+function clearAdd(){mOff();$('fa').reset();$('fa').hidden=true;$('res').innerHTML='';shown=[];$('mb').hidden=true;$('msg').textContent='';$('fs').reset();setSel=setCards=null;$('sets').hidden=true}
+async function search(){const my=++seq,q=$('qn').value.trim(),n=n0($('qi').value.split('/')[0]),pl=t=>t+' carte'+(t>1?'s':'');$('fa').hidden=true;$('res').innerHTML='';shown=[];$('mb').hidden=!multi;
  if(!setSel&&$('qs').value.trim()){try{await loadSets()}catch{$('msg').textContent=NET;return}const l=found(),x=l.length===1?l[0]:l.find(x=>norm(x.name)===norm($('qs').value));if(x)return pickSet(x);$('msg').textContent=l.length?'Touchez votre collection dans la liste.':'Aucune collection ne correspond. Vérifiez le nom ou videz ce champ.';return showSets()}
  if(!setSel&&!q){$('msg').textContent='Indiquez un nom de carte ou une collection.';return}$('msg').textContent='Recherche…';
  try{if(setSel){const all=setCards||(await get(API+'fr/sets/'+encodeURIComponent(setSel.id))).cards||[];if(my!==seq)return;setCards=all;const r=all.filter(c=>(!q||norm(c.name).includes(norm(q)))&&(!n||n0(c.localId)===n));
@@ -240,11 +261,11 @@ async function search(){const my=++seq,q=$('qn').value.trim(),n=n0($('qi').value
   showCards(r.slice(-60).reverse(),lang,!t?'Aucune carte trouvée. Essayez sans le numéro ou par collection.':t>60?`${pl(t)}, 60 affichées. Précisez le numéro ou la collection.`:`${pl(t)}. Touchez la vôtre.`)
  }catch{if(my===seq)$('msg').textContent=NET}}
 $('fs').onsubmit=e=>{e.preventDefault();document.activeElement?.blur();search()};
-$('qs').onfocus=()=>{if(!setSel)showSets()};$('qs').oninput=()=>{setSel=setCards=null;seq++;$('res').innerHTML='';$('fa').hidden=true;$('msg').textContent='';showSets()};
+$('qs').onfocus=()=>{if(!setSel)showSets()};$('qs').oninput=()=>{setSel=setCards=null;seq++;$('res').innerHTML='';shown=[];mBar();$('mb').hidden=!multi;$('fa').hidden=true;$('msg').textContent='';showSets()};
 $('sets').onclick=e=>{const b=e.target.closest('[data-s]');if(b)pickSet(sets.find(x=>x.id===b.dataset.s))};
 let lt;$('qn').oninput=$('qi').oninput=()=>{if(setCards){clearTimeout(lt);lt=setTimeout(search,250)}};
 $('fa').onsubmit=async e=>{e.preventDefault();const c={uid:Date.now(),...pick,v:$('aV').value,etat:$('aE').value,qty:Math.max(1,parseInt($('aQ').value)||1),buy:$('aP').value.trim()?num($('aP').value):null,hist:{},sales:[]};
- cards.push(c);save();$('dAdd').close();$('fa').reset();$('fa').hidden=true;$('res').innerHTML='';$('msg').textContent='';$('fs').reset();setSel=setCards=null;$('sets').hidden=true;navigator.storage?.persist?.().catch(()=>{});render();
+ cards.push(c);save();$('dAdd').close();clearAdd();navigator.storage?.persist?.().catch(()=>{});render();
  try{await upd(c);save();render();toast(c.none?'Carte ajoutée. Aucune cote Cardmarket pour le moment.':`${c.name} ajoutée : ${eur(last(c).t)}`)}catch{toast('Carte ajoutée. Son prix sera relevé au prochain essai.')}pushT()};
 $('cardIn').addEventListener('submit',e=>{e.preventDefault();const c=cur;if(e.target.id==='fv'){const p=num($('sP').value),d=$('sD').value;if(!p||!d)return toast('Indiquez un prix valide, par exemple 12,50.');c.sales.push({d,p});c.sales.sort((a,b)=>b.d.localeCompare(a.d))}
  else if(e.target.id==='fo'){const p=num($('oP').value),t=last(c)?.t;if(!p||!t)return toast('Indiquez un prix valide, par exemple 12,50.');c.fr=[{e:c.etat,p,t,d:day()},...(c.fr||[]).filter(x=>x.d!==day())];ref(c);toast('Prix français enregistré. Il sert maintenant de référence.')}
