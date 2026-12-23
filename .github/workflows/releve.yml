@@ -93,7 +93,7 @@ jobs:
           }
           // Prix des offres Cardmarket en français (données ValoTCG), chiffrés : le dépôt est public
           const vk = process.env.VALO_KEY, pubs = read('data/app.json', { pubs: [] }).pubs, F = { c: {}, t: {} };
-          if (vk && pubs.length) try {
+          if (vk) try {
             const S = crypto.subtle, te = new TextEncoder(), b64 = b => Buffer.from(b).toString('base64'), un = x => new Uint8Array(Buffer.from(x, 'base64')), rnd = n => crypto.getRandomValues(new Uint8Array(n));
             const aes = raw => S.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']), robot = await aes(await S.digest('SHA-256', te.encode('classeur:' + vk)));
             const old = read('data/fr.json', null);
