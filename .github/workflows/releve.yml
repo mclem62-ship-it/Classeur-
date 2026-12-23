@@ -70,9 +70,40 @@ jobs:
           }
           const key = process.env.POKETRACE_KEY, meta = {}, ck = c => c.id + '|' + (c.v || '') + (/^(en|de|es|it|pt)$/.test(c.lang) ? '|' + c.lang : '');
           let rate = null, ok = 0, ko = 0;
+          // Collections japonaises absentes de TCGdex : liste et prix de TCGCSV (données TCGplayer), relevés ici puis servis depuis ce dépôt
+          const XJ = { 24956: 'M7', 24945: 'MG', 24793: 'MEE', 24794: 'MEM', 24792: 'MEZ', 24607: 'MP1', 24445: 'MBD', 24972: 'MA', 23876: 'S-P', 23881: 'SM-P', 23908: 'XY-P', 24342: 'BW-P', 24023: 'L-P', 24136: 'DPt-P', 24138: 'PCG-P', 24140: 'ADV-P', 23859: 'SI', 23847: 'S8a-P', 23838: 'S8a-G', 23869: 'SMP2', 23887: 'XY', 24001: 'Pt4', 24000: 'Pt3', 23999: 'Pt2', 23998: 'Pt1', 24027: 'DP6', 24025: 'L1a', 24026: 'L1b', 24021: 'L2', 24022: 'LL', 24024: 'L3', 23894: 'BW1b', 23893: 'BW1a', 23895: 'BW2', 23896: 'BW3a', 23897: 'BW3b', 23898: 'BW4', 23910: 'DS', 23900: 'BW5b', 23899: 'BW5a', 23901: 'BW6a', 23902: 'BW6b', 23903: 'BW7', 23905: 'BW8b', 23911: 'SC', 23906: 'BW9', 23912: 'EBB', 23915: 'XY1b', 23914: 'XY1a', 23918: 'XY2', 23919: 'XY3', 23920: 'XY4', 23922: 'XY5b', 23921: 'XY5a', 23923: 'XY6', 23924: 'XY7', 23926: 'XY8b', 23925: 'XY8a', 23927: 'XY9', 23970: 'CP3', 23913: 'XY10', 23972: 'CP4', 23916: 'XY11a', 23917: 'XY11b', 23981: 'CP5', 23982: 'CP6', 23674: 'SM0', 23617: 'S1H', 23616: 'S1W', 23633: 'S1a', 23618: 'S2', 23634: 'S2a', 23619: 'S3', 23635: 'S3a', 23620: 'S4', 23643: 'S4a', 23636: 'S5a', 23637: 'S6a', 23626: 'S7R', 23638: 'S8a', 23641: 'S10b', 24139: 'ADV2', 24128: 'ADV3', 24124: 'ADV4', 24119: 'ADV5', 24053: 'PCG10' };
+          const tcs = async p => { await wait(150); return (await get('https://tcgcsv.com/tcgplayer/85/' + p, { 'User-Agent': 'MonClasseur/1.0' })).results || []; };
+          const usdEur = async () => rate ??= (await get('https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR')).rates.EUR;
+          const quote = (l, holo) => { const v = x => x.marketPrice ?? x.midPrice ?? x.lowPrice, k = x => { const h = /holo|reverse/i.test(x.subTypeName), f = /1st/i.test(x.subTypeName); return (h === !!holo ? 0 : 2) + (f ? 1 : 0); }; return (l || []).filter(x => v(x) > 0).sort((a, b) => k(a) - k(b)).map(x => ({ t: v(x), l: x.lowPrice }))[0]; };
+          const byId = l => { const m = {}; for (const x of l) (m[x.productId] ??= []).push(x); return m; };
+          let XC = read('data/ja.json', null); const XP = {};
+          if (!XC || (process.env.GITHUB_EVENT_NAME !== 'push' && (Date.parse(today) - Date.parse(XC.d)) / 864e5 >= 7)) try {
+            const eurx = await usdEur(), info = Object.fromEntries((await tcs('groups')).map(g => [g.groupId, g])), N = { d: today, s: {} };
+            for (const [g, k] of Object.entries(XJ)) try {
+              const j = await get('https://api.tcgdex.net/v2/ja/sets/' + encodeURIComponent(k)).catch(() => null);
+              if (j?.cards?.length) continue; // TCGdex l'a maintenant
+              const pr = byId(XP[g] = await tcs(g + '/prices')), m = new Map(); let off = 0;
+              for (const p of await tcs(g + '/products')) {
+                const x = n => p.extendedData?.find(e => e.name === n)?.value || '', a = x('Number').match(/^(\d+)(?:\/(\d+))?/); if (!a) continue;
+                if (a[2]) off = Math.max(off, +a[2]);
+                const n = a[1].padStart(3, '0'), alt = /\((Mirror|Reverse)/i.test(p.name), odd = /\(/.test(p.name.replace(/\((Mirror|Reverse)[^)]*\)/i, '')), o = m.get(n) || [n, '', '', 0, 0, 0, 0, 1], name = p.name.replace(/\s+-\s+[\w-]+(\/[\w-]+)?(?=\s*(\(|$))/, '').replace(/\s*\((Mirror|Reverse)[^)]*\)/i, '').trim(), e = quote(pr[p.productId], alt), v = e ? Math.round(e.t * eurx * 100) / 100 : 0;
+                if (alt) { if (!o[4]) { o[4] = p.productId; o[6] = v; } if (!o[1]) { o[1] = name; o[2] = x('Rarity'); } }
+                else if (!o[3] || (o[7] && !odd)) { o[1] = name; o[2] = x('Rarity'); o[3] = p.productId; o[5] = v; o[7] = odd ? 1 : 0; }
+                m.set(n, o);
+              }
+              if (m.size) N.s[k] = { g: +g, n: (info[g]?.name || k).replace(/^[^:]{1,12}:\s*/, ''), t: String(info[g]?.publishedOn || '').slice(0, 10), o: off || m.size, c: [...m.values()].sort((a, b) => a[0] < b[0] ? -1 : 1).map(o => o.slice(0, 7)) };
+            } catch (e) { console.log('Japon', k, e.message); if (XC?.s[k]) N.s[k] = XC.s[k]; }
+            if (Object.keys(N.s).length > 40) { XC = N; fs.writeFileSync('data/ja.json', JSON.stringify(XC)); }
+            console.log(`Japon : ${Object.keys(N.s).length} collections, ${Object.values(N.s).reduce((t, x) => t + x.c.length, 0)} cartes`);
+          } catch (e) { console.log('Japon', e.message); }
+          const jx = c => { if (c.lang !== 'ja' || !XC) return null; const i = c.id.lastIndexOf('-'), s = XC.s[c.id.slice(0, i)], x = s?.c.find(x => x[0] === c.id.slice(i + 1)); return x ? { g: s.g, x } : null; };
           for (const c of list) {
             if (!c?.id || !/^[a-z-]{2,6}$/i.test(c.lang || 'fr')) continue;
             const o = out.cards[ck(c)] ??= { h: {} };
+            const jp = jx(c);
+            if (jp) { try {
+              if (!o.h[today]?.t) { const q = quote(byId(XP[jp.g] ??= await tcs(jp.g + '/prices'))[(c.v && jp.x[4]) || jp.x[3] || jp.x[4]], c.v); if (q) { const e = await usdEur(), r2 = n => n > 0 ? Math.round(n * e * 100) / 100 : null; o.h[today] = { ...o.h[today], t: r2(q.t), l: r2(q.l), u: 1 }; } }
+              ok++; } catch (e) { ko++; console.log('Japon', c.id, e.message); } continue; }
             try {
               const j = await get(`https://api.tcgdex.net/v2/${c.lang || 'fr'}/cards/${encodeURIComponent(c.id)}`), p = cardmarket(j, c.v || '');
               if ((c.lang || 'fr') === 'fr') meta[c.id] = { name: j.name, num: String(j.localId ?? ''), set: j.set?.name || '', t: Math.max(p?.t || 0, meta[c.id]?.t || 0), w: !!c.w || !!meta[c.id]?.w };
@@ -221,7 +252,7 @@ jobs:
             const why = w.p && est <= w.p ? `prix visé de ${eur(w.p)} atteint` : w.d && cur <= max * (1 - w.d / 100) ? `baisse de ${Math.round((1 - cur / max) * 100)} % en 30 jours` : '';
             if (!why) { if (o.al && cur > o.al.t * 1.05) delete o.al; continue; }
             if (o.al && o.al.p === (w.p || 0) && cur > o.al.t * 0.95 && !!o.al.f === !!now) continue; // déjà signalée
-            alerts.push({ o, al: { t: Math.round(cur * 100) / 100, p: w.p || 0, ...(now ? { f: 1 } : {}) }, name: clean(w.n), line: `- **${clean(w.n)}** (${clean(w.e)}) : environ **${eur(est)}**, ${why}. ${now ? 'Offres Cardmarket en français (données : ValoTCG).' : w.fr ? 'Estimation pour votre carte.' : c.lang === 'ja' ? 'Cote de la version japonaise.' : 'Cote toutes langues.'}` });
+            alerts.push({ o, al: { t: Math.round(cur * 100) / 100, p: w.p || 0, ...(now ? { f: 1 } : {}) }, name: clean(w.n), line: `- **${clean(w.n)}** (${clean(w.e)}) : environ **${eur(est)}**, ${why}. ${now ? 'Offres Cardmarket en français (données : ValoTCG).' : w.fr ? 'Estimation pour votre carte.' : c.lang === 'ja' ? (o.h[today].u ? 'Cote TCGplayer (États-Unis) de la version japonaise.' : 'Cote de la version japonaise.') : 'Cote toutes langues.'}` });
           }
           if (process.env.TEST === 'true') alerts.push({ o: {}, name: 'TEST', line: '- **Ceci est un test.** Les vraies alertes arriveront de la même façon.' });
           if (alerts.length) {
@@ -248,6 +279,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/prices.json
           [ -f data/fr.json ] && git add data/fr.json
+          [ -f data/ja.json ] && git add data/ja.json
           git diff --cached --quiet && exit 0
           git commit -m "Relevé des prix"
           git pull --rebase -X theirs
