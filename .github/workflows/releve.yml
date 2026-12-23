@@ -10,14 +10,25 @@ jobs:
         with: { ref: donnees }
       - run: |
           cat > /tmp/d.mjs <<'EOF'
+          const JX=new Set('neo1 neo2 neo3 neo4 VS1 web1 ADV1 PCG1 PCG2 PCG3 PCG4 PCG5 PCG6 PCG7 PCG8 PCG9 CP1 CP2 SM1S SM1M SM2K SM2L SM3H SM3N SM3p SM4A SM4S SM5M SM5S SM6 SM6a SM6b SM7 SM7b SM7a SM8 SM8a SM8b SM9 SM9a SM9b SM10 SM10a SM10b SM11 SM11a SM11b SM12 SM12a SM5p SM2p SM1p SM4p M1L M3 MF M4 MBG MC M2a M5 M6 M2 M6a M1S SV8 SV11W SV11B SV10 WCS23 SV5M'.split(' '));
+          const EN={},SX={},RE={};const alt=(c,big)=>{const id=String(c.id||''),i=id.lastIndexOf('-'),k=id.slice(0,i),l=id.slice(i+1);if(c.lang==='ja')return JX.has(k)&&/^\d+$/.test(l)&&!/^(neo2-057|neo4-229|SM2L-05[6-9]|SM2L-06[0-2])$/.test(id)?`https://images.scrydex.com/pokemon/${k.toLowerCase()}_ja-${+l}/${big?'large':'small'}`:'';if(i<1||!l||/%3F|\?/.test(l)||id==='hgssp-HGSS18')return '';
+           if(EN[k])return `https://assets.tcgdex.net/en/${EN[k]}/${k}/${encodeURIComponent(l)}/${big?'high':'low'}.webp`;
+           const r=RE[k],n=r?r[1][+l.replace(/\D/g,'')-1]:l.replace(/^(H?)0+(?=\d)/,'$1'),s=r?r[0]:SX[k];return s&&n?`https://images.scrydex.com/pokemon/${s}-${encodeURIComponent(n)}/${big?'large':'small'}`:''};
+          
+          let noms=null;async function loadNoms(){if(!noms){const l=await (await fetch('https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon_species_names.csv')).text().then(t=>{const m={};for(const r of t.split('\n').slice(1)){const[a,b,c]=r.split(',');(m[a]??={})[b]=c}return Object.values(m).filter(x=>x[5]).map(x=>[x[5],x[9],x[1]])});noms={l,by:l.flatMap(x=>[[x[2],x[0]],[x[1].toLowerCase(),x[0]]]).sort((a,b)=>b[0].length-a[0].length)}}return noms}
+          const REG=[['アローラ',"d'Alola"],['ガラル','de Galar'],['ヒスイ','de Hisui'],['パルデア','de Paldea']];
+          function frName(n){if(!noms)return{name:n};const part=t=>{const low=t.toLowerCase(),x=noms.by.find(([k])=>/[^\x00-\x7f]/.test(k)?t.includes(k):new RegExp('(^|[^a-z])'+k.replace(/[^a-z0-9 ]/g,'.')+'([^a-z]|$)').test(low));if(!x)return null;const i=low.indexOf(x[0]),pre=i>0?t.slice(0,i):'',rg=REG.find(r=>pre.endsWith(r[0]));return(/メガ$/.test(pre)?'Méga-':'')+x[1]+(rg?' '+rg[1]:'')};
+           const ps=n.split(/[&＆]/).map(part);if(ps.some(p=>!p))return{name:n};const sx=n.match(/(ex|EX|GX|VMAX|VSTAR|V-UNION|V|BREAK)\s*$/);return{name:ps.join(' & ')+(sx?' '+sx[1]:''),on:n}}
+          async function toFr(l){try{await loadNoms()}catch{}return l.map(c=>{const x=frName(c.name);return{...c,...x}})}
+          
           const js = async u => { for (let i = 0; i < 3; i++) try { const r = await fetch('https://api.tcgdex.net/v2/' + u); if (r.ok) return await r.json(); if (r.status === 404) return null; } catch {} return null; };
           const et = async u => { for (let i = 0; i < 2; i++) try { const r = await fetch(u, { method: 'HEAD' }); return r.ok ? (r.headers.get('etag') || 'none') : 'ko'; } catch {} return 'ko'; };
-          const S = 'https://images.scrydex.com/pokemon/';
-          for (const p of ['', '&pagination:page=1&pagination:itemsPerPage=1000', '&pagination:page=2&pagination:itemsPerPage=100']) { const q = await js('ja/cards?name=' + encodeURIComponent('ピカチュウ') + p); console.log('DIAG Q', p, q?.length); }
-          const E = {}; console.log('DIAG junk', await et(S + 's8b_ja-9999/small'), await et(S + 'zzz_ja-1/small'));
-          for (const x of await js('ja/sets')) { const m = ((await js('ja/sets/' + encodeURIComponent(x.id)))?.cards || []).filter(k => !k.image), s = x.id.toLowerCase() + '_ja-'; let i = 0;
-            await Promise.all(Array.from({ length: 8 }, async () => { while (i < m.length) { const k = m[i++], e = await et(S + s + String(k.localId).replace(/^0+(?=.)/, '') + '/small'); (E[e] ??= []).push([x.id, k.localId]); } })); }
-          const bad = Object.entries(E).filter(([, l]) => l.length > 3); for (const [e, l] of bad) { const c = {}; for (const [s, n] of l) (c[s] ??= []).push(n); console.log('DIAG B', e, l.length, Object.entries(c).map(([s, n]) => s + ':' + (n.length > 12 ? n.length : n.sort().join('/'))).join(' ')); }
-          const good = {}; for (const [, l] of Object.entries(E).filter(([, l]) => l.length <= 3)) for (const [s] of l) good[s] = (good[s] || 0) + 1; console.log('DIAG G', JSON.stringify(good));
+          let n = 0, fr = 0, im = 0, al = 0, no = 0; const E = {}, ex = [], un = [], rar = {}; let k = 0;
+          for (const x of (await js('ja/sets')).filter(x => !/^([AB]\d|P-[AB]|CS)/.test(x.id))) { const l = await toFr((await js('ja/sets/' + encodeURIComponent(x.id)))?.cards || []); let i = 0;
+            for (const c of l) { n++; if (c.on) { fr++; if (n % 211 === 0) ex.push(c.on + '=' + c.name); } else if (n % 97 === 0) un.push(c.name); }
+            await Promise.all(Array.from({ length: 8 }, async () => { while (i < l.length) { const c = { ...l[i++], lang: 'ja' }; if (c.image) { im++; continue; } const u = alt(c); if (!u) { no++; continue; } al++; (E[await et(u)] ??= []).push(c.id); } }));
+            for (const c of [l[3], l.at(-1), l[Math.floor(l.length / 2)]].filter(Boolean)) { const j = await js('ja/cards/' + encodeURIComponent(c.id)); rar[j?.rarity] = (rar[j?.rarity] || 0) + 1; } }
+          console.log('DIAG cartes', n, 'nom FR', fr, 'image ja', im, 'secours', al, 'sans', no, 'doublons', JSON.stringify(Object.entries(E).filter(([e, l]) => l.length > 3 || e === 'ko').map(([e, l]) => [e.slice(0, 14), l.length, l.slice(0, 6)])));
+          console.log('DIAG ex', ex.join(' | ')); console.log('DIAG non', un.join(' | ')); console.log('DIAG rar', JSON.stringify(rar));
           EOF
           node /tmp/d.mjs
