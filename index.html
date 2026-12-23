@@ -274,12 +274,17 @@ function chart(svg,S,o={}){const W=svg.clientWidth,H=+svg.getAttribute('height')
  svg.onpointerleave=()=>g.innerHTML=''}
 
 /* ---------- vues ---------- */
-// Collection Classique des 30 ans et promos MEP : pas encore d'images chez TCGdex, donc visuels anglais de Scrydex
-const CC='4,5,11,11g,18,19,25,33,41,43,47,50,57,58,69,85,89,94,99,100,101,106p,106m,106,108,114,123,138,149,203'.split(','),alt=c=>{const m=/^(30th-c|mep)-(\d+)$/.exec(c.id||''),n=m&&(m[1]==='mep'?+m[2]:CC[m[2]-1]);return n?`https://images.scrydex.com/pokemon/${m[1]==='mep'?'mep':'me55c'}-${n}`:''};
-const img=c=>c.img?`<img class="im" loading="lazy" alt="" src="${esc(c.img)}/low.webp">`:alt(c)?`<img class="im" loading="lazy" alt="" src="${alt(c)}/small">`:`<span class="im">${esc(c.num)}</span>`;
+// Cartes sans image française : visuel anglais, vérifié série par série (TCGdex anglais, sinon Scrydex)
+const EN={basep:'base',np:'pop',dpp:'dp',dp1:'dp',dp2:'dp',dp4:'dp',dp5:'dp',dp6:'dp',dp7:'dp',hgss1:'hgss',hgss2:'hgss',hgss3:'hgss',hgss4:'hgss',col1:'col',xyp:'xy',det1:'sm',sm10:'sm',sm11:'sm',sm115:'sm',sma:'sm'},
+SX={mep:'mep',svp:'svp',sve:'sve',mee:'mee',swshp:'swshp',smp:'smp',hgssp:'hsp',cel25:'cel25','swsh4.5sv':'swsh45sv',swsh9tg:'swsh9tg',swsh10tg:'swsh10tg',swsh11tg:'swsh11tg',swsh12tg:'swsh12tg','swsh12.5gg':'swsh12pt5gg','sm3.5':'sm35','sm7.5':'sm75',ecard2:'ecard2',exu:'ex10','tk-ex-latia':'tk1a','tk-ex-latio':'tk1b','tk-ex-p':'tk2a','tk-ex-m':'tk2b','2011bw':'mcd11','2012bw':'mcd12','2014xy':'mcd14','2015xy':'mcd15','2016xy':'mcd16','2017sm':'mcd17','2021swsh':'mcd21','2022swsh':'mcd22','2023sv':'mcd23','2024sv':'mcd24'},
+RE={'30th-c':['me55c','4,5,11,11g,18,19,25,33,41,43,47,50,57,58,69,85,89,94,99,100,101,106p,106m,106,108,114,123,138,149,203'.split(',')],cel25cc:['cel25c','2_A,4_A,15_A1,73_A,8_A,15_A2,15_A3,24_A,20_A,66_A,9_A,86_A,88_A,93_A,17_A,15_A4,109_A,145_A,107_A,113_A,114_A,54_A,97_A,76_A,60_A'.split(',')]};
+const alt=(c,big)=>{const id=String(c.id||''),i=id.lastIndexOf('-'),k=id.slice(0,i),l=id.slice(i+1);if(i<1||!l||/%3F|\?/.test(l)||id==='hgssp-HGSS18')return '';
+ if(EN[k])return `https://assets.tcgdex.net/en/${EN[k]}/${k}/${encodeURIComponent(l)}/${big?'high':'low'}.webp`;
+ const r=RE[k],n=r?r[1][+l.replace(/\D/g,'')-1]:l.replace(/^(H?)0+(?=\d)/,'$1'),s=r?r[0]:SX[k];return s&&n?`https://images.scrydex.com/pokemon/${s}-${encodeURIComponent(n)}/${big?'large':'small'}`:''};
+const img=c=>c.img?`<img class="im" loading="lazy" alt="" src="${esc(c.img)}/low.webp">`:alt(c)?`<img class="im" loading="lazy" alt="" src="${esc(alt(c))}">`:`<span class="im">${esc(c.num)}</span>`;
 // image qui ne charge pas : un nouvel essai, puis le numéro à la place
 document.addEventListener('error',e=>{const i=e.target;if(i.tagName!=='IMG'||!i.classList.contains('im'))return;if(!i.dataset.r){i.dataset.r=1;const u=i.src;setTimeout(()=>{if(i.isConnected)i.src=u+'?r=1'},1500);return}const t=document.createElement('span');t.className='im';t.textContent='Image indisponible';i.replaceWith(t)},true);
-const big=c=>c.img?`<img class="im" alt="" src="${esc(c.img)}/high.webp">`:alt(c)?`<img class="im" alt="" src="${alt(c)}/large">`:img(c);
+const big=c=>c.img?`<img class="im" alt="" src="${esc(c.img)}/high.webp">`:alt(c)?`<img class="im" alt="" src="${esc(alt(c,1))}">`:img(c);
 function pf(){const cards=pool();const ds=[...new Set(cards.flatMap(days))].sort(),l={};return ds.map(d=>{let s=0;cards.forEach((c,i)=>{const v=c.hist[d]?.t;if(v!=null)l[i]=v;s+=(l[i]||0)*c.qty*fac(c).f});return{x:ts(d),y:s}})}
 function top_(){$('pf').setAttribute('height',innerWidth<600?118:200);const p=cut(pf());chart($('pf'),[{n:'Valeur',c:'#14213a',p}],{bg:'#ffd12e',area:1});const v=p.length>1?pct(p[0].y,p.at(-1).y):null;$('delta').hidden=v==null;if(v!=null)$('delta').textContent=(v>=0?'▲ ':'▼ ')+sp(v)+' '+({7:'en 7 jours',30:'en 30 jours',365:'en 1 an',0:'depuis le début'})[range]}
 let modeS='flat',lay='grid',shut=new Set(),askSets=false;try{const o=JSON.parse(localStorage.getItem('classeur.vue')||'{}');if(o.mode==='set')modeS='set';if(o.lay==='list')lay='list';shut=new Set(o.shut||[])}catch{}
@@ -522,7 +527,7 @@ $('demoOn').onclick=()=>{real=cards;demo=true;let z=7;const rnd=()=>(z=z*16807%2
  return{uid:i+1,id:'x',name,set,num,img:'',etat:['Near Mint','Excellent','Near Mint','Good'][i],qty:i===1?3:1,buy,hist,sales:[4,19,41].map(n=>{const x=new Date(t0);x.setDate(x.getDate()-n);return{d:day(x),p:Math.round(hist[day(x)].t*(1.05+rnd()*.15)*100)/100}})}});Object.assign(cards[3],{wish:true,qty:1,buy:null,dp:5,tp:90,sales:[]});cards.forEach((c,i)=>c.rar=['Illustration spéciale rare','Commune','Double rare','Hyper rare'][i]);tab='mine';render()};
 const ro=new ResizeObserver(()=>{if(pool().length)top_();if($('dCard').open)cchart()});ro.observe(document.body);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else boot()});
-const VER='23';$('ver').textContent='Version '+VER;
+const VER='24';$('ver').textContent='Version '+VER;
 async function fresh(){if(!location.protocol.startsWith('http'))return;try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=t.match(/const VER='(\d+)'/)?.[1];if(v&&+v>+VER){$('newBar').hidden=false;$('newGo').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch{}}
 let bl=0;async function boot(){if(Date.now()-bl<6e4)return;bl=Date.now();fresh();await pull();await pullFr().catch(()=>{});await refresh();flush();sendKey().then(()=>{if(!VAL)return pullFr()}).catch(()=>{}).then(()=>{if($('dSet').open)frStatus()})}
 render();boot();
