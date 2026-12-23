@@ -59,6 +59,7 @@ dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(720px,
 dialog::backdrop{background:#0009}@media(max-width:600px){dialog{margin:auto 0 0;border-radius:18px 18px 0 0}}
 .in{padding:18px 16px 28px;display:grid;gap:16px}.dh{display:flex;justify-content:space-between;gap:12px;align-items:start}
 .q{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px}.q button{grid-column:1/-1}
+#sets{grid-column:1/-1;max-height:264px;overflow:auto;border:1px solid var(--line);border-radius:10px}#sets button{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;font-weight:400}#sets p{padding:10px 14px}
 #res{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px}#res button{border:0;padding:0;background:none;text-align:left;font-size:13px;line-height:1.3;font-weight:400}#res b{display:block;font-size:14px;margin-top:4px}
 .f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .top{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center}.big{font-size:38px;font-weight:700;line-height:1.1}
@@ -70,7 +71,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;b
 summary{cursor:pointer;min-height:44px;padding-top:10px}
 </style>
 <dialog id="dAdd" aria-labelledby="tAdd"><div class="in"><div class="dh"><h2 id="tAdd">Ajouter une carte</h2><button data-x>Fermer</button></div>
- <form class="q" id="fs"><label>Nom<input id="qn" required placeholder="Dracaufeu" autocomplete="off"></label><label>Numéro<input id="qi" placeholder="4/102" autocomplete="off"></label><button class="main">Chercher</button></form>
+ <form class="q" id="fs"><label>Nom<input id="qn" placeholder="Dracaufeu" autocomplete="off"></label><label>Numéro<input id="qi" placeholder="4/102" autocomplete="off"></label><label style="grid-column:1/-1">Collection<input id="qs" type="search" placeholder="Écarlate et Violet, Évolutions…" autocomplete="off"></label><div id="sets" hidden></div><button class="main">Chercher</button></form>
  <p id="msg" class="soft" role="status"></p><div id="res"></div>
  <form id="fa" hidden class="box"><h3 id="sel"></h3><div class="f">
   <label>Version<select id="aV"><option value="">Normale</option><option value="-holo">Holo / reverse</option></select></label>
@@ -210,18 +211,32 @@ document.querySelectorAll('dialog').forEach(d=>{d.addEventListener('click',e=>{i
 $('ranges').onclick=e=>{const b=e.target.closest('[data-r]');if(b){range=+b.dataset.r;render()}};
 $('find').oninput=$('sort').onchange=render;$('refresh').onclick=()=>refresh(true);
 $('list').onclick=e=>{const b=e.target.closest('[data-u]');if(b)view(cards.find(c=>c.uid===+b.dataset.u))};
-$('openAdd').onclick=$('add2').onclick=()=>{if(demo)return toast('Quittez la démo pour ajouter vos cartes.');$('dAdd').showModal();$('qn').focus()};
-$('fs').onsubmit=async e=>{e.preventDefault();const q=$('qn').value.trim(),n=$('qi').value.split('/')[0].trim().replace(/^0+/,'').toLowerCase();if(!q)return;$('fa').hidden=true;$('res').innerHTML='';$('msg').textContent='Recherche…';
- try{let lang='fr',r=await get(API+'fr/cards?name='+encodeURIComponent(q));if(!r.length){lang='en';r=await get(API+'en/cards?name='+encodeURIComponent(q))}
-  if(!setNames)try{setNames=Object.fromEntries((await get(API+'fr/sets')).map(s=>[s.id,s.name]))}catch{}
-  r=r.filter(c=>!/^[A-Z]/.test(c.id)&&(!n||String(c.localId).replace(/^0+/,'').toLowerCase()===n));const tot=r.length;r=r.slice(-60).reverse();
-  $('msg').textContent=!tot?'Aucune carte trouvée. Essayez sans le numéro.':tot>60?`${tot} résultats, 60 affichés. Ajoutez le numéro pour préciser.`:`${tot} résultat${tot>1?'s':''}. Touchez votre carte.`;
-  const sn=c=>setNames?.[c.id.slice(0,c.id.lastIndexOf('-'))]||c.id;
-  $('res').innerHTML=r.map((c,i)=>`<button data-i="${i}">${img({img:c.image,num:c.localId})}<b>${esc(c.name)}</b>${esc(sn(c))} · ${esc(c.localId)}</button>`).join('');
-  $('res').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const c=r[b.dataset.i];pick={id:c.id,lang,name:c.name,num:String(c.localId),set:sn(c),img:c.image||''};$('sel').textContent=`${pick.name} · ${pick.set} · n° ${pick.num}`;$('fa').hidden=false;$('fa').scrollIntoView({block:'end'})}
- }catch{$('msg').textContent=NET}};
+$('openAdd').onclick=$('add2').onclick=()=>{if(demo)return toast('Quittez la démo pour ajouter vos cartes.');$('dAdd').showModal()};
+const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),n0=x=>String(x).trim().replace(/^0+(?=.)/,'').toLowerCase();
+let sets=null,setSel=null,setCards=null,seq=0;
+async function loadSets(){if(!sets){sets=(await get(API+'fr/sets')).filter(x=>!/^[A-Z]/.test(x.id)).reverse();setNames=Object.fromEntries(sets.map(x=>[x.id,x.name]))}return sets}
+const found=()=>{const w=norm($('qs').value).split(' ');return sets.filter(x=>{const t=norm(x.name+' '+x.id);return w.every(k=>t.includes(k))})};
+async function showSets(){try{await loadSets()}catch{$('msg').textContent=NET;return}if(setSel)return;const l=found();$('sets').hidden=false;
+ $('sets').innerHTML=l.length?l.map(x=>`<button type="button" data-s="${esc(x.id)}"><span>${esc(x.name)}</span><span class="soft">${x.cardCount?.total?+x.cardCount.total+' cartes':''}</span></button>`).join(''):'<p class="soft">Aucune collection ne correspond.</p>'}
+async function pickSet(x){setSel=x;setCards=null;$('qs').value=x.name;$('sets').hidden=true;await search()}
+function showCards(r,lang,m){const sn=c=>setSel?.name||setNames?.[c.id.slice(0,c.id.lastIndexOf('-'))]||c.id;$('msg').textContent=m;
+ $('res').innerHTML=r.map((c,i)=>`<button type="button" data-i="${i}">${img({img:c.image,num:c.localId})}<b>${esc(c.name)}</b>${esc(sn(c))} · ${esc(c.localId)}</button>`).join('');const names=r.map(sn);
+ $('res').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const c=r[b.dataset.i];pick={id:c.id,lang,name:c.name,num:String(c.localId),set:names[b.dataset.i],img:c.image||''};$('sel').textContent=`${pick.name} · ${pick.set} · n° ${pick.num}`;$('fa').hidden=false;$('fa').scrollIntoView({block:'end'})}}
+async function search(){const my=++seq,q=$('qn').value.trim(),n=n0($('qi').value.split('/')[0]),pl=t=>t+' carte'+(t>1?'s':'');$('fa').hidden=true;$('res').innerHTML='';
+ if(!setSel&&$('qs').value.trim()){try{await loadSets()}catch{$('msg').textContent=NET;return}const l=found(),x=l.length===1?l[0]:l.find(x=>norm(x.name)===norm($('qs').value));if(x)return pickSet(x);$('msg').textContent=l.length?'Touchez votre collection dans la liste.':'Aucune collection ne correspond. Vérifiez le nom ou videz ce champ.';return showSets()}
+ if(!setSel&&!q){$('msg').textContent='Indiquez un nom de carte ou une collection.';return}$('msg').textContent='Recherche…';
+ try{if(setSel){const all=setCards||(await get(API+'fr/sets/'+encodeURIComponent(setSel.id))).cards||[];if(my!==seq)return;setCards=all;const r=all.filter(c=>(!q||norm(c.name).includes(norm(q)))&&(!n||n0(c.localId)===n));
+   return showCards(r,'fr',r.length?`${pl(r.length)} dans ${setSel.name}. Touchez la vôtre.`:`Aucune carte ne correspond dans ${setSel.name}. Videz le nom ou le numéro pour tout voir.`)}
+  let lang='fr',r=await get(API+'fr/cards?name='+encodeURIComponent(q));if(!r.length){lang='en';r=await get(API+'en/cards?name='+encodeURIComponent(q))}try{await loadSets()}catch{}if(my!==seq)return;
+  r=r.filter(c=>!/^[A-Z]/.test(c.id)&&(!n||n0(c.localId)===n));const t=r.length;
+  showCards(r.slice(-60).reverse(),lang,!t?'Aucune carte trouvée. Essayez sans le numéro ou par collection.':t>60?`${pl(t)}, 60 affichées. Précisez le numéro ou la collection.`:`${pl(t)}. Touchez la vôtre.`)
+ }catch{if(my===seq)$('msg').textContent=NET}}
+$('fs').onsubmit=e=>{e.preventDefault();document.activeElement?.blur();search()};
+$('qs').onfocus=()=>{if(!setSel)showSets()};$('qs').oninput=()=>{setSel=setCards=null;seq++;$('res').innerHTML='';$('fa').hidden=true;$('msg').textContent='';showSets()};
+$('sets').onclick=e=>{const b=e.target.closest('[data-s]');if(b)pickSet(sets.find(x=>x.id===b.dataset.s))};
+let lt;$('qn').oninput=$('qi').oninput=()=>{if(setCards){clearTimeout(lt);lt=setTimeout(search,250)}};
 $('fa').onsubmit=async e=>{e.preventDefault();const c={uid:Date.now(),...pick,v:$('aV').value,etat:$('aE').value,qty:Math.max(1,parseInt($('aQ').value)||1),buy:$('aP').value.trim()?num($('aP').value):null,hist:{},sales:[]};
- cards.push(c);save();$('dAdd').close();$('fa').reset();$('fa').hidden=true;$('res').innerHTML='';$('msg').textContent='';$('fs').reset();navigator.storage?.persist?.().catch(()=>{});render();
+ cards.push(c);save();$('dAdd').close();$('fa').reset();$('fa').hidden=true;$('res').innerHTML='';$('msg').textContent='';$('fs').reset();setSel=setCards=null;$('sets').hidden=true;navigator.storage?.persist?.().catch(()=>{});render();
  try{await upd(c);save();render();toast(c.none?'Carte ajoutée. Aucune cote Cardmarket pour le moment.':`${c.name} ajoutée : ${eur(last(c).t)}`)}catch{toast('Carte ajoutée. Son prix sera relevé au prochain essai.')}pushT()};
 $('cardIn').addEventListener('submit',e=>{e.preventDefault();const c=cur;if(e.target.id==='fv'){const p=num($('sP').value),d=$('sD').value;if(!p||!d)return toast('Indiquez un prix valide, par exemple 12,50.');c.sales.push({d,p});c.sales.sort((a,b)=>b.d.localeCompare(a.d))}
  else if(e.target.id==='fo'){const p=num($('oP').value),t=last(c)?.t;if(!p||!t)return toast('Indiquez un prix valide, par exemple 12,50.');c.obs={e:c.etat,p,r:p/t,d:day()};toast('Estimation calée sur ce prix.')}
