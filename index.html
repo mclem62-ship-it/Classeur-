@@ -5,88 +5,145 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mon classeur">
 <title>Mon classeur de cartes</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#15140f);--ink:light-dark(#1b1a16,#f5f1e4);--soft:light-dark(#625e52,#b3ad9c);--line:light-dark(#ddd8ca,#3a372d);--panel:light-dark(#f7f4ea,#211f18);--sun:#ffd12e;--cm:light-dark(#1f5fbf,#5b93e6);--eb:light-dark(#d1450b,#e0662f)}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,p{margin:0}h2{font-size:24px;line-height:1.15}h3{font-size:18px}
-button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px 14px}
-input,select{width:100%}button{cursor:pointer;font-weight:500}
-button.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* ===== Mon classeur : jaune de couverture, pages bleu nuit, pochettes ===== */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1626);--ink:light-dark(#14213a,#eef3fb);--soft:light-dark(#566079,#a5b3cb);--line:light-dark(#dfe2e8,#2b3b58);--panel:light-dark(#f4f4f1,#16233a);--note:light-dark(#fff3c4,#2c2a17);--sun:#ffd12e;--pri:light-dark(#17407f,#ffd12e);--pri-ink:light-dark(#fff,#14213a);--page:light-dark(#17407f,#152c54);--cm:light-dark(#1f5fbf,#5b93e6);--eb:light-dark(#d1450b,#e0662f);--up:light-dark(#1b7a45,#7fe0a3);--dn:light-dark(#b8400a,#ffa27a);--nav:64px;--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(var(--nav) + 28px + var(--sb))}
+body:has(dialog[open]){overflow:hidden}
+h1,h2,h3,p{margin:0}h2{font-size:24px;line-height:1.15}h3{font-size:18px;line-height:1.25}
+button,input,select{font:inherit;font-size:16px;color:inherit;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:8px 14px}
+input,select{width:100%}::placeholder{color:var(--soft);opacity:.8}
+button{cursor:pointer;font-weight:500;transition:transform .12s,background-color .12s}button:active{transform:scale(.97)}button:disabled{opacity:.5}
+button,a,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.main{background:var(--pri);color:var(--pri-ink);border-color:transparent}
 :focus-visible{outline:3px solid var(--cm);outline-offset:2px}
-a{color:var(--cm)}label{display:block;font-size:14px;color:var(--soft)}label>*{color:var(--ink);margin-top:4px}
-.w{max-width:1100px;margin:auto;padding:0 16px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}
-.soft{color:var(--soft);font-size:14px}[hidden]{display:none!important}
-svg.ch{display:block;width:100%;touch-action:pan-y}svg text{font:13px Outfit,system-ui,sans-serif}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+a{color:var(--cm);font-weight:500}label{display:block;font-size:14px;color:var(--soft)}label>*{color:var(--ink);margin-top:5px}
+.w{max-width:1100px;margin:auto;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}
+.soft{color:var(--soft);font-size:14px}.up{color:var(--up)!important}.dn{color:var(--dn)!important}.down{color:var(--dn)!important;font-weight:700}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.ib{width:46px;padding:0;display:grid;place-items:center;flex:none}
+svg.ch{display:block;width:100%;touch-action:pan-y}svg text{font:13px Rubik,system-ui,sans-serif}
+.sg{display:flex;background:var(--panel);border-radius:14px;padding:4px}.sg button{flex:1;border:0;background:none;padding:6px 8px;min-height:42px;border-radius:11px;color:var(--soft)}.sg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px #14213a33}
+
+/* couverture */
+#newBar,#demoBar{padding:8px 0;font-size:15px;background:#14213a;color:#fff}#newBar button,#demoBar button{background:var(--sun);color:#14213a;border:0;min-height:40px}
+header{--ink:#14213a;--soft:#5a4600;--line:#e0ae00;--bg:#ffd12e;background:var(--sun);color:var(--ink);padding:calc(14px + env(safe-area-inset-top,0px)) 0 14px}
+h1{font-size:18px;font-weight:500}header .ib{background:#ffe27d;border:0;border-radius:50%}
+#total{font-size:clamp(44px,13.5vw,68px);font-weight:700;line-height:1;letter-spacing:-.025em;margin-top:6px}
+#sub{margin-top:10px;gap:6px 10px}#delta{display:inline-block;background:#14213a;color:#fff;border-radius:20px;padding:3px 11px;font-size:14px;font-weight:500}
+#topChart{margin-top:8px}#ranges{display:flex;gap:4px;margin-top:4px}#ranges button{flex:1;border:0;background:none;min-height:42px;padding:4px}#ranges button[aria-pressed=true]{background:#14213a;color:#fff}
+
+/* barre du bas */
+#nav{position:fixed;z-index:5;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:var(--sb)}
+#nav>div{display:grid;grid-template-columns:repeat(4,1fr);max-width:520px;margin:auto;height:var(--nav);align-items:center}
+#tabs{display:contents}#nav button{border:0;background:none;padding:4px;height:100%;border-radius:0;font-size:13px;color:var(--soft);display:grid;justify-items:center;align-content:center;gap:3px;position:relative}
+#nav button[aria-pressed=true]{color:var(--pri);font-weight:700}
+#openAdd .ic{background:var(--pri);color:var(--pri-ink);border-radius:14px;width:50px;height:34px;padding:5px}#nav #openAdd{color:var(--ink)}
+#wn{position:absolute;top:7px;left:calc(50% + 8px)}#wn:not(:empty){background:#d1450b;color:#fff;border-radius:20px;min-width:19px;padding:0 5px;font-size:13px;line-height:19px;font-weight:700}
+
+/* outils */
+main{padding-top:16px!important}#status{margin:14px 2px}#opts{margin-bottom:12px}#tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,136px);gap:8px;margin-bottom:8px}
+#find{background-color:var(--panel);border-color:transparent}#sort{background-color:var(--panel);border-color:transparent;font-size:16px}
+#opts{display:flex;gap:8px}#mode{flex:1}#mode button{white-space:nowrap}#lay{flex:none;width:96px}#lay button{display:grid;place-items:center;padding:0}
+
+/* page de classeur et pochettes */
+.page{--ink:#fff;--soft:#c0d0ea;--line:#ffffff30;--up:#8be8ae;--dn:#ffb594;--panel:#ffffff14;--bg:var(--page);background:var(--page);color:#fff;border-radius:20px;padding:14px 12px}
+.gridv{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:16px 10px}
+.gridv .c{display:flex;flex-direction:column;border:0;background:none;padding:0;text-align:left;font-weight:400;position:relative;border-radius:10px;min-height:0}
+.pk{display:block;width:100%;position:relative;padding:4px;border-radius:10px;background:#ffffff1f;box-shadow:inset 0 0 0 1px #ffffff2e}
+.pk::after{content:"";position:absolute;inset:4px;border-radius:6px;background:linear-gradient(115deg,#ffffff3d 0 18%,transparent 34%);pointer-events:none}
+.im{width:100%;aspect-ratio:63/88;border-radius:6px;object-fit:cover;display:grid;place-items:center;text-align:center;font-size:13px;color:var(--soft);background:#ffffff14;overflow:hidden;padding:0}
+span.im{padding:4px;overflow-wrap:anywhere}
+.qt{position:absolute;top:9px;right:9px;z-index:1;background:var(--sun);color:#14213a;font-weight:700;font-size:13px;border-radius:20px;padding:1px 8px}
+.gridv .nm{font-size:13px;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;color:var(--soft)}.gridv .pr{font-size:17px;font-weight:700;line-height:1.2}.gridv small{font-size:13px;line-height:1.3}
+.listv .c{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;background:none;font-weight:400}
+.listv .im{background:var(--panel)}.listv b{display:block;line-height:1.25}.listv .p{text-align:right;font-weight:700;font-size:17px}.listv small{display:block;font-weight:400;font-size:13px}
+@media(min-width:760px){.listv{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}}
+
+/* collections */
+.g{margin-bottom:14px}.g>summary{display:grid;grid-template-columns:minmax(0,1fr) auto 20px;gap:4px 10px;align-items:center;list-style:none;cursor:pointer;font-size:18px;font-weight:700;padding:4px 2px 8px}.g>summary::-webkit-details-marker{display:none}
+.g>summary::after{content:"";width:9px;height:9px;border:solid;border-width:0 2.5px 2.5px 0;transform:rotate(-45deg);transition:transform .15s;grid-area:1/3;justify-self:center}.g[open]>summary::after{transform:rotate(45deg)}
+.g summary small{grid-column:1/-1;font-weight:400;font-size:14px;color:var(--soft)}.g .bar{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.g .bar i{display:block;height:100%;min-width:4px;border-radius:4px;background:var(--pri)}.page .bar i{background:var(--sun)}
+.g .gl{padding-top:8px}.g:not(.page){border-bottom:1px solid var(--line);padding-bottom:12px}
+.mt{width:100%;margin-top:16px}.page .mt{background:#ffffff1c;border-color:transparent}.mw{margin-top:12px}.done{font-weight:700;margin-top:14px;color:var(--up)}.page .done{color:var(--sun)}
+.mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 10px;margin-top:14px}.mg button{border:0;padding:0;background:none;text-align:left;font-size:13px;font-weight:400;color:var(--soft);line-height:1.3;align-self:start}.mg b{display:block;margin-top:6px;color:var(--ink);font-weight:500}.mg .im{filter:grayscale(1);opacity:.42}
+
+/* vide */
+.vide{text-align:center;max-width:460px;margin:10px auto}.vide p{margin:8px 0 18px;color:var(--soft)}.vide .page{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px;padding:18px}.vide .pk{aspect-ratio:63/88}.vide .pk:nth-child(2){background:var(--sun);display:grid;place-items:center;color:#14213a}.vide .pk .ic{width:44px;height:44px}.vide>button,.vide .row>button{width:100%}
+
+/* fenêtres */
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(720px,100%);max-width:100%;max-height:92dvh;border-radius:22px;overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#0a1424b3}dialog[open]{animation:up .2s ease-out}@keyframes up{from{transform:translateY(28px);opacity:.4}}
+.in{padding:0 16px calc(28px + var(--sb));display:grid;gap:18px;align-content:start}
+.dh{position:sticky;top:0;z-index:3;background:var(--bg);margin:0 -16px;padding:12px 16px;display:flex;justify-content:space-between;gap:12px;align-items:center}.dh h2{font-size:21px}.dh .ib{border-radius:50%;background:var(--panel);border:0}
+section{display:grid;gap:12px}.box{background:var(--panel);border-radius:18px;padding:16px;display:grid;gap:12px}.box.note{background:var(--note)}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.q{display:grid;grid-template-columns:minmax(0,1fr) 108px;gap:12px}.q>.main{grid-column:1/-1}.q.on>.main{display:none}
+#dAdd.wsh .own1,#dAdd:not(.wsh) .wish1{display:none}#dAdd .in{gap:14px}
+#sets{grid-column:1/-1;max-height:44dvh;overflow:auto;border-radius:14px;background:var(--panel)}#sets button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left;font-weight:400;min-height:52px}#sets p{padding:14px}
+#mb button{flex:1 1 auto}#allNote{margin-top:-8px}
+#res{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:16px 10px;align-items:start}#res button{border:0;padding:0;background:none;text-align:left;font-size:13px;line-height:1.3;font-weight:400;color:var(--soft);position:relative;border-radius:8px}#res b{display:block;font-size:14px;font-weight:500;margin-top:6px;color:var(--ink)}#res .im{background:var(--panel)}#res .own{color:var(--cm);font-weight:700}
+#res button[aria-pressed]::after{content:"";position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;background:#fff;border:2px solid #14213a}#res button[aria-pressed=true]::after{content:"✓";background:#17407f;border-color:#fff;color:#fff;display:grid;place-items:center;font-weight:700;font-size:17px}#res button[aria-pressed=true] .im{outline:4px solid var(--cm);outline-offset:-1px}
+#fm{position:sticky;bottom:calc(8px + var(--sb));z-index:2;box-shadow:0 6px 26px #0a142466;padding:12px;gap:10px}
+
+/* fiche */
+.hero{--ink:#fff;--soft:#c0d0ea;--up:#8be8ae;--dn:#ffb594;background:var(--page);color:#fff;margin:-18px -16px 0;padding:6px 16px 22px;display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:18px;align-items:center}
+#dCard .dh{background:var(--page);color:#fff}#dCard .dh .soft{color:#c0d0ea}#dCard .dh .ib{background:#ffffff24}
+.hero .pk{border:0;min-height:0;display:block}.hero.zoom{grid-template-columns:1fr}.hero.zoom .pk{max-width:360px;margin:auto}
+.big{font-size:clamp(32px,10vw,46px);font-weight:700;line-height:1.05;letter-spacing:-.02em}.hero p+p{margin-top:8px}
+.st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.st b{display:block;font-size:clamp(13px,3.9vw,18px)}.st .soft{font-size:13px}
+.lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}.lg i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:6px}.lg .d{width:10px;height:10px;border-radius:9px}
+.link{display:grid;place-items:center;text-align:center;min-height:48px;padding:8px 14px;border-radius:12px;background:var(--pri);color:var(--pri-ink);text-decoration:none}
+.acc{gap:0}.acc details{border-top:1px solid var(--line)}.acc details:last-child{border-bottom:1px solid var(--line)}.acc details>:not(summary){margin-bottom:16px}
+summary{cursor:pointer}.acc summary{font-weight:500;font-size:17px;min-height:56px;display:flex;align-items:center;justify-content:space-between;list-style:none}.acc summary::-webkit-details-marker{display:none}.acc summary::after{content:"";width:8px;height:8px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 4px;transition:transform .15s}.acc [open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}.box summary{font-size:15px;padding:8px 0}
+.dv{display:grid;gap:12px}.es{display:grid;gap:12px}.es>div{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:0 10px;align-items:center}.es small{grid-column:2/-1;font-size:13px}.es .tr{height:10px;background:var(--panel);border-radius:5px}.es i{display:block;height:100%;background:var(--soft);opacity:.55;border-radius:5px}.es .me i{background:var(--cm);opacity:1}.es .me>span:first-child{font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}td button{min-height:44px;padding:4px 8px;border:0;background:none;color:var(--soft)}
+#del{color:var(--dn);border-color:transparent;background:none}
+#dSet section{border-bottom:1px solid var(--line);padding-bottom:22px}#dSet .row button{flex:1}
+
+#toast{position:fixed;left:16px;right:16px;bottom:calc(16px + var(--sb));max-width:520px;margin:auto;background:#14213a;color:#fff;border:1px solid #ffffff30;border-radius:14px;padding:12px 16px;z-index:9;flex-wrap:nowrap}body>#toast{bottom:calc(var(--nav) + 12px + var(--sb))}#toast button{background:var(--sun);color:#14213a;border:0}
+
+@media(max-width:600px){
+.gridv,#res,.mg{grid-template-columns:repeat(3,minmax(0,1fr))}.gridv{gap:14px 8px}#list.page,.g.page{margin-inline:-8px;padding:14px 10px}
+dialog{width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 10px)}#dAdd,#dCard{height:calc(100dvh - env(safe-area-inset-top,0px) - 10px)}
+}
+@media(min-width:601px){#nav{left:50%;right:auto;translate:-50%;bottom:18px;width:460px;border:1px solid var(--line);border-radius:22px;box-shadow:0 8px 30px #0a142433;overflow:hidden}header{padding-bottom:22px}#mode{max-width:420px}#opts{justify-content:space-between}}
+@media(max-width:350px){#mode button{font-size:14px;padding:6px 3px}#lay{width:84px}.gridv .pr{font-size:15px}.f{gap:10px}}
+@media(max-height:640px) and (max-width:600px){#mN{position:absolute;opacity:0;pointer-events:none}}
+@media(max-height:480px){dialog{max-height:100dvh}.dh,#fm{position:static}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 
-<style>
-header{background:var(--sun);color:#1b1a16;padding:18px 0 14px;--ink:#1b1a16;--soft:#574a12;--line:#d9ab00;--bg:#ffe27a;--cm:#17407f}
-header h1{font-size:18px;font-weight:500}#total{font-size:clamp(42px,12vw,64px);font-weight:700;line-height:1.05;margin-top:12px}
-header button.main{background:#1b1a16;color:#fff}
-.seg button{border:0;background:none;padding:6px 12px}.seg button[aria-pressed=true]{background:#1b1a16;color:#fff}
-#newBar{background:#17407f;color:#fff;padding:8px 0;font-size:15px}#newBar button{color:#17407f;background:#fff;border:0}
-#demoBar{background:#1b1a16;color:#fff;padding:8px 0;font-size:15px}#demoBar button{color:#fff;background:none;border-color:#777}
-</style>
 <div id="newBar" hidden><div class="w row sp"><span>Une nouvelle version est disponible</span><button id="newGo">Mettre à jour</button></div></div>
 <div id="demoBar" hidden><div class="w row sp"><span>Démo : cartes et prix fictifs</span><button id="demoOff">Quitter la démo</button></div></div>
 <header><div class="w">
- <div class="row sp"><h1>Mon classeur</h1><button id="openSet">Réglages</button></div>
- <p id="total">0,00 €</p><p id="gain" class="soft"></p>
+ <div class="row sp"><h1 id="tt">Mon classeur</h1><button id="refresh" class="ib" aria-label="Actualiser les prix"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg></button></div>
+ <p id="total">0,00 €</p><div class="row" id="sub"><p id="delta" hidden></p><p id="gain" class="soft"></p></div>
  <div id="topChart"><svg class="ch" id="pf" height="190" role="img" aria-label="Évolution de la valeur de la collection"></svg>
  <div class="row seg" id="ranges"></div></div>
 </div></header>
 
-<style>
-main.w{padding-top:22px;padding-bottom:90px}#bar{margin-bottom:8px}#tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,150px);gap:10px;margin:14px 0}
-.sg{gap:0;margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:3px;flex-wrap:nowrap;max-width:420px}.sg button{flex:1;border:0;background:none;padding:6px 8px}.sg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-#list.by{display:block}.g{border-bottom:1px solid var(--line)}.g>summary{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:2px 6px;align-items:center;list-style:none;padding:14px 0}.g>summary::-webkit-details-marker{display:none}.g>summary::before{content:"";width:9px;height:9px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}.g[open]>summary::before{transform:rotate(45deg)}.g summary small{grid-column:2/-1;font-weight:400;font-size:14px;color:var(--soft)}.g .bar{grid-column:2/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.g .bar i{display:block;height:100%;background:var(--cm)}.g .gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:0 28px;padding-bottom:10px}.g .c:last-child{border-bottom:0}.mt{width:100%;margin:0 0 14px}.mw{margin-bottom:12px}.done{font-weight:700;color:var(--cm);padding-bottom:14px}.mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px 10px;align-items:start;padding-bottom:18px}.mg button{border:0;padding:0;background:none;text-align:left;font-size:13px;line-height:1.3;font-weight:400;color:var(--soft)}.mg b{display:block;font-size:14px;margin-top:4px;color:var(--ink)}.mg .im{filter:grayscale(1);opacity:.5}@media(max-width:600px){.mg{grid-template-columns:repeat(3,minmax(0,1fr))}}
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:0 28px}
-.c{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0;width:100%;background:none;font-weight:400}
-.im{width:100%;aspect-ratio:63/88;border-radius:4px;background:var(--panel);border:1px solid var(--line);object-fit:cover;display:grid;place-items:center;font-size:13px;color:var(--soft);overflow:hidden}
-.c b{display:block;line-height:1.25}.c .p{text-align:right;font-weight:700;font-size:18px}.c .p small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
-#empty,#emptyW{padding:26px 0;max-width:540px}#empty p,#emptyW p{margin:8px 0 18px}
-#toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:560px;margin:auto;background:#1b1a16;color:#fff;border:1px solid #555;border-radius:12px;padding:12px 16px;z-index:9}#toast button{background:none;color:#fff;border-color:#888}
-</style>
 <main class="w">
- <div class="row sg tabs" id="tabs" role="group" aria-label="Onglets"><button data-t="mine">Mes cartes</button><button data-t="wish">Mes envies<span id="wn"></span></button></div>
- <div id="bar" class="row sp"><h2 id="tt">Mes cartes</h2><div class="row"><button id="refresh">Actualiser</button><button class="main" id="openAdd">Ajouter</button></div></div>
- <p class="soft" id="status" role="status"></p>
- <div class="row sg" id="mode" role="group" aria-label="Affichage des cartes"><button data-m="flat">À la suite</button><button data-m="set">Par collection</button></div>
- <div id="tools"><input id="find" type="search" placeholder="Filtrer mes cartes" aria-label="Filtrer mes cartes"><select id="sort" aria-label="Trier"><option value="val">Valeur</option><option value="chg">Évolution</option><option value="nom">Nom</option><option value="num">Numéro</option><option value="new">Ajout récent</option></select></div>
+ <div id="tools"><input id="find" type="search" placeholder="Chercher une carte" aria-label="Filtrer mes cartes"><select id="sort" aria-label="Trier"><option value="val">Valeur</option><option value="chg">Évolution</option><option value="nom">Nom</option><option value="num">Numéro</option><option value="new">Récentes</option></select></div>
+ <div id="opts"><div class="sg" id="mode" role="group" aria-label="Rangement"><button data-m="flat">À la suite</button><button data-m="set">Par collection</button></div><div class="sg" id="lay" role="group" aria-label="Présentation"><button data-l="grid" aria-label="Pochettes"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.500" height="7" rx="1"/><rect x="13.500" y="4" width="6.500" height="7" rx="1"/><rect x="4" y="14" width="6.500" height="6" rx="1"/><rect x="13.500" y="14" width="6.500" height="6" rx="1"/></svg></button><button data-l="list" aria-label="Liste"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div></div>
  <div id="list"></div>
- <div id="emptyW" hidden><h2>Aucune envie pour le moment</h2><p>Ajoutez les cartes que vous aimeriez avoir. Vous suivrez leur prix ici, et vous serez prévenu quand il baisse.</p><button class="main" id="add3">Ajouter une envie</button></div>
- <div id="empty"><h2>Votre classeur est vide</h2><p>Cherchez une carte par son nom et son numéro. Son prix Cardmarket est relevé à l'ajout, puis une fois par jour quand vous ouvrez l'appli.</p><div class="row"><button class="main" id="add2">Ajouter ma première carte</button><button id="demoOn">Voir une démo</button></div></div>
+ <p class="soft" id="status" role="status"></p>
+ <div id="emptyW" class="vide" hidden><div class="page" aria-hidden="true"><span class="pk"></span><span class="pk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="pk"></span></div><h2>Aucune envie pour le moment</h2><p>Ajoutez les cartes que vous aimeriez avoir. Vous suivrez leur prix ici, et vous serez prévenu quand il baisse.</p><button class="main" id="add3">Ajouter une envie</button></div>
+ <div id="empty" class="vide"><div class="page" aria-hidden="true"><span class="pk"></span><span class="pk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="pk"></span></div><h2>Votre classeur est vide</h2><p>Cherchez une carte par son nom et son numéro. Son prix Cardmarket est relevé à l'ajout, puis une fois par jour quand vous ouvrez l'appli.</p><div class="row"><button class="main" id="add2">Ajouter ma première carte</button><button id="demoOn">Voir une démo</button></div></div>
 </main>
+<nav id="nav" aria-label="Navigation"><div><span id="tabs"><button data-t="mine"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.500"/><path d="M8 3v18M12 8h4"/></svg>Cartes</button><button data-t="wish"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.500-4.600-7.500-10.200A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 7.500 2.800C19.500 15.400 12 20 12 20z"/></svg>Envies<span id="wn"></span></button></span><button id="openAdd"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button><button id="openSet"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Réglages</button></div></nav>
 <div id="toast" class="row sp" role="status" hidden><span></span><button hidden>Annuler</button></div>
 
-<style>
-dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(720px,100%);max-width:100%;max-height:92dvh;border-radius:18px;overflow:auto}
-dialog::backdrop{background:#0009}@media(max-width:600px){dialog{margin:auto 0 0;border-radius:18px 18px 0 0}}
-.in{padding:18px 16px 28px;display:grid;gap:16px}.dh{display:flex;justify-content:space-between;gap:12px;align-items:start}
-.q{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px}.q button{grid-column:1/-1}
-#sets{grid-column:1/-1;max-height:264px;overflow:auto;border:1px solid var(--line);border-radius:10px}#sets button{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;font-weight:400}#sets p{padding:10px 14px}
-#fm{position:sticky;bottom:0;border:1px solid var(--line);box-shadow:0 -6px 20px #0003;padding:12px}#fm label{font-size:13px}#res .own{color:var(--cm);font-weight:700}
-#res button[aria-pressed]{position:relative}#res button[aria-pressed]::after{content:"";position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;background:var(--bg);border:2px solid var(--ink)}#res button[aria-pressed=true]::after{content:"✓";background:var(--cm);border-color:#fff;color:#fff;display:grid;place-items:center;font-weight:700;font-size:16px}#res button[aria-pressed=true] .im{outline:3px solid var(--cm);outline-offset:-1px}
-#res{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px;align-items:start}#res button{border:0;padding:0;background:none;text-align:left;font-size:13px;line-height:1.3;font-weight:400}#res b{display:block;font-size:14px;margin-top:4px}
-.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.top{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center}.big{font-size:38px;font-weight:700;line-height:1.1}
-.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;border-block:1px solid var(--line);padding:12px 0}.st b{display:block;font-size:18px}
-.lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}.lg i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:6px}.lg .d{width:10px;height:10px;border-radius:9px}
-.es{display:grid;gap:10px}.es>div{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:0 10px;align-items:center}.es small{grid-column:2/-1;font-size:13px}.es .tr{height:10px;background:var(--panel);border-radius:4px}.es i{display:block;height:100%;background:var(--soft);border-radius:4px}.es .me i{background:var(--cm)}.es .me>span:first-child{font-weight:700}
-section{display:grid;gap:10px}.box{background:var(--panel);border-radius:12px;padding:14px;display:grid;gap:10px}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}td button{min-height:44px;padding:4px 8px;border:0;background:none;color:var(--soft)}
-summary{cursor:pointer;min-height:44px;padding-top:10px}
-#dAdd.wsh .own1,#dAdd:not(.wsh) .wish1{display:none}.sg.tabs{max-width:none;margin:0 0 14px}.tabs button{font-size:17px;min-height:48px}#wn{display:inline-block;margin-left:6px}#wn:not(:empty){background:#d1450b;color:#fff;border-radius:20px;padding:0 9px;font-size:14px}.down{color:light-dark(#b03605,#ff9a66)!important;font-weight:700!important}#dest{margin:0;max-width:none}
-</style>
-<dialog id="dAdd" aria-labelledby="tAdd"><div class="in"><div class="dh"><h2 id="tAdd">Ajouter une carte</h2><button data-x>Fermer</button></div>
+<dialog id="dAdd" aria-labelledby="tAdd"><div class="in"><div class="dh"><h2 id="tAdd">Ajouter une carte</h2><button data-x class="ib" aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  <div class="row sg" id="dest" role="group" aria-label="Ajouter à"><button type="button" data-w="">Ma collection</button><button type="button" data-w="1">Mes envies</button></div>
  <form class="q" id="fs"><label>Nom<input id="qn" placeholder="Dracaufeu" autocomplete="off"></label><label>Numéro<input id="qi" placeholder="4/102" autocomplete="off"></label><label style="grid-column:1/-1">Collection<input id="qs" type="search" placeholder="Écarlate et Violet, Évolutions…" autocomplete="off"></label><div id="sets" hidden></div><button class="main">Chercher</button></form>
  <p id="msg" class="soft" role="status"></p><button class="main" id="allGo" hidden></button><p class="soft" id="allNote" hidden></p><div class="row" id="mb" hidden><button id="mOn" aria-pressed="false">Sélectionner plusieurs cartes</button><button id="mAll" hidden>Tout sélectionner</button></div><div id="res"></div>
  <form id="fm" class="box" hidden><b id="mN" role="status"></b><div class="f"><label>État de ces cartes<select id="mE"><option>Mint</option><option selected>Near Mint</option><option>Excellent</option><option>Good</option><option>Light Played</option><option>Played</option><option>Poor</option></select></label><label>Version<select id="mV"><option value="">Normale</option><option value="-holo">Holo / reverse</option></select></label></div><button class="main" id="mGo"></button></form>
- <form id="fa" hidden class="box"><h3 id="sel"></h3><div class="f">
+ <form id="fa" hidden class="box note"><h3 id="sel"></h3><div class="f">
   <label>Version<select id="aV"><option value="">Normale</option><option value="-holo">Holo / reverse</option></select></label>
   <label>État<select id="aE"><option>Mint</option><option selected>Near Mint</option><option>Excellent</option><option>Good</option><option>Light Played</option><option>Played</option><option>Poor</option></select></label>
   <label class="own1">Quantité<input id="aQ" type="number" min="1" value="1" inputmode="numeric" required></label>
@@ -95,7 +152,7 @@ summary{cursor:pointer;min-height:44px;padding-top:10px}
 
 <dialog id="dCard" aria-label="Fiche de la carte"><div class="in" id="cardIn"></div></dialog>
 
-<dialog id="dSet" aria-labelledby="tSet"><div class="in"><div class="dh"><h2 id="tSet">Réglages</h2><button data-x>Fermer</button></div>
+<dialog id="dSet" aria-labelledby="tSet"><div class="in"><div class="dh"><h2 id="tSet">Réglages</h2><button data-x class="ib" aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  <section><h3>Prix eBay automatiques</h3><p class="soft">Collez une clé PokeTrace (gratuite sur <a href="https://poketrace.com/pricing" target="_blank" rel="noopener">poketrace.com</a>). Elle donne la moyenne des ventes eBay du marché américain, convertie en euros. La clé reste sur cet appareil et n'est pas incluse dans les sauvegardes.</p>
  <label>Clé PokeTrace<input id="key" type="password" autocomplete="off"></label><button id="saveKey">Enregistrer la clé</button></section>
  <section><h3>Relevé quotidien (GitHub)</h3><p class="soft">Un robot relève les prix chaque jour, même appli fermée. Le jeton sert à lui envoyer la liste des cartes à suivre (références seulement, ni vos prix d'achat ni vos quantités). Limitez-le à ce seul dépôt, avec le droit « Contents : read and write ».</p>
@@ -104,31 +161,6 @@ summary{cursor:pointer;min-height:44px;padding-top:10px}
  <section><h3>Sauvegarde</h3><p class="soft">Vos cartes sont stockées dans ce navigateur. Exportez-les de temps en temps, ou pour changer d'appareil.</p><div class="row"><button id="exp">Exporter</button><button id="imp">Importer</button><input id="file" type="file" accept=".json,application/json" hidden></div></section>
  <p class="soft">Prix Cardmarket et images : TCGdex. Taux de change : Frankfurter. Appli personnelle, sans lien avec The Pokémon Company, Cardmarket ou eBay.</p><p class="soft" id="ver"></p></div></dialog>
 
-<style>
-/* téléphone */
-input,select{font-size:16px}html{-webkit-text-size-adjust:100%}button,a,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.w{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
-dialog{overscroll-behavior:contain}body:has(dialog[open]){overflow:hidden}
-.dh{position:sticky;top:0;z-index:3;background:var(--bg);margin:-18px -16px 0;padding:14px 16px 10px;border-bottom:1px solid var(--line);align-items:center}
-summary{font-weight:700;font-size:17px;padding:12px 0}.box summary{font-size:15px;font-weight:500;padding:10px 0}.dv{display:grid;gap:12px}#cardIn>section>details,#cardIn>details{border-bottom:1px solid var(--line);padding-bottom:6px}
-@media(max-width:600px){
-header{padding:calc(10px + env(safe-area-inset-top)) 0 8px}#total{font-size:clamp(36px,11vw,48px);margin-top:2px}
-#ranges{gap:4px;flex-wrap:nowrap}#ranges button{flex:1;padding:6px 2px}
-main.w{padding-top:14px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
-#openAdd{position:fixed;z-index:5;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));min-height:54px;border-radius:14px;font-size:18px;box-shadow:0 4px 18px #0005}
-body>#toast{bottom:calc(78px + env(safe-area-inset-bottom))}
-#tools{grid-template-columns:minmax(0,1fr) minmax(0,132px);margin:8px 0 4px}#bar{margin:0}
-.c{grid-template-columns:50px minmax(0,1fr) auto;padding:10px 0}.c b{font-size:16px}
-dialog{width:100%;max-height:calc(100dvh - env(safe-area-inset-top) - 10px)}#dAdd,#dCard{height:calc(100dvh - env(safe-area-inset-top) - 10px)}
-.in{padding-bottom:calc(24px + env(safe-area-inset-bottom));align-content:start}.dh h2{font-size:20px}
-.top{grid-template-columns:84px minmax(0,1fr);gap:14px}.big{font-size:34px}.st{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.st b{font-size:clamp(13px,3.9vw,16px)}.st .soft{font-size:13px}
-.q.on>.main{display:none}.q{gap:8px}#res{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#res button{line-height:1.25}#sets{max-height:42dvh}
-#mb button{flex:1 1 auto;padding:8px 10px}#fm{margin:0 -8px;bottom:env(safe-area-inset-bottom);gap:8px;padding:10px}#fm .f{gap:8px}
-#dSet .f{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-height:640px) and (max-width:600px){#mN{position:absolute;opacity:0;pointer-events:none}}
-@media(max-height:480px){dialog{max-height:100dvh}.dh{position:static}#fm{position:static}}
-</style>
 <script>
 {
 const $=i=>document.getElementById(i),KEY='classeur.v1',KK='classeur.key',API='https://api.tcgdex.net/v2/';
@@ -196,7 +228,7 @@ let again=false;async function refresh(force){if(busy)again=true;if(demo||busy||
  for(const c of eb){$('status').textContent='Relevé eBay : '+c.name;try{await updEb(c)}catch{ek++}}
  busy=false;$('refresh').disabled=false;save();render();if(again){again=false;if(!ko)return refresh()}if(ko)$('status').textContent=ko===todo.length?NET:`${ko} carte(s) non actualisée(s). Réessayez avec Actualiser.`;else if(ek)$('status').textContent=`Cardmarket à jour, mais ${ek} relevé(s) eBay en échec : vérifiez la clé et le quota PokeTrace.`}
 const NET="Service de prix injoignable. Vérifiez la connexion. Si vous êtes dans un aperçu, ouvrez l'appli dans votre navigateur.";
-function status(){if(busy)return;const s=cards.map(c=>c.seen).filter(Boolean).sort();$('status').textContent=!cards.length?'':demo?'Relevés fictifs sur 90 jours':s.length?'Prix Cardmarket relevés le '+fd(ts(s[0]),1):''}
+function status(){if(busy)return;const s=cards.map(c=>c.seen).filter(Boolean).sort();$('status').textContent=!cards.length?'':demo?'Relevés fictifs sur 90 jours':s.length?'Prix relevés le '+fd(ts(s[0]),1)+(tab==='mine'&&cards.some(c=>!c.wish)?`. Prix français noté pour ${mine().filter(c=>c.obs).length} carte${mine().filter(c=>c.obs).length>1?'s':''} sur ${mine().length}.`:''):''}
 
 /* ---------- graphique ---------- */
 function chart(svg,S,o={}){const W=svg.clientWidth,H=+svg.getAttribute('height');if(!W)return;const all=S.flatMap(s=>s.p);
@@ -207,23 +239,25 @@ function chart(svg,S,o={}){const W=svg.clientWidth,H=+svg.getAttribute('height')
  const X=x=>L+(x-x0)/(x1-x0)*(W-L-R),Y=y=>T+(b-y)/(b-a)*(H-T-B);let h='';
  for(const f of[0,.5,1]){const v=a+(b-a)*f,y=Y(v);h+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="0" y="${y+4}" fill="var(--soft)">${lab(v)}</text>`}
  h+=`<text x="${L}" y="${H-5}" fill="var(--soft)">${fd(x0)}</text><text x="${W-R}" y="${H-5}" text-anchor="end" fill="var(--soft)">${fd(x1)}</text>`;
+ if(o.area&&S[0].p.length>1){const q=S[0].p;h+=`<path d="M${X(q[0].x)} ${H-B}L${q.map(p=>X(p.x).toFixed(1)+' '+Y(p.y).toFixed(1)).join('L')}L${X(q.at(-1).x)} ${H-B}z" fill="#14213a" opacity=".1"/>`}
  for(const s of S){if(!s.p.length)continue;const P=s.p.map(p=>X(p.x).toFixed(1)+' '+Y(p.y).toFixed(1));
   if(!s.dots&&P.length>1)h+=`<path d="M${P.join('L')}" fill="none" stroke="${s.c}" stroke-width="${s.dash?1.5:2.5}" stroke-linejoin="round" ${s.dash?'stroke-dasharray="5 4"':''}/>`;
   for(const p of s.dots?s.p:s.dash?[]:[s.p.at(-1)])h+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5" fill="${s.c}" stroke="${o.bg||'var(--bg)'}" stroke-width="2"/>`}
  svg.innerHTML=h+'<g></g>';const g=svg.lastElementChild,live=S.filter(s=>!s.dash);const xs=[...new Set(live.flatMap(s=>s.p.map(p=>p.x)))];if(!xs.length)return;
  svg.onpointermove=e=>{const q=e.clientX-svg.getBoundingClientRect().left,x=xs.reduce((m,v)=>Math.abs(X(v)-q)<Math.abs(X(m)-q)?v:m);
   const t=[fd(x,1),...live.flatMap(s=>s.p.filter(p=>p.x===x).map(p=>s.n+' '+eur(p.y)))],w=Math.max(...t.map(s=>s.length))*7.2+16,l=Math.min(Math.max(X(x)+10,0),W-w),lx=X(x)+10+w>W?Math.max(0,X(x)-w-10):l;
-  g.innerHTML=`<line x1="${X(x)}" x2="${X(x)}" y1="${T}" y2="${H-B}" stroke="var(--ink)"/><rect x="${lx}" y="${T}" width="${w}" height="${t.length*18+8}" rx="6" fill="#1b1a16"/>`+t.map((s,i)=>`<text x="${lx+8}" y="${T+18+i*18}" fill="#fff">${esc(s)}</text>`).join('')};
+  g.innerHTML=`<line x1="${X(x)}" x2="${X(x)}" y1="${T}" y2="${H-B}" stroke="var(--ink)"/><rect x="${lx}" y="${T}" width="${w}" height="${t.length*18+8}" rx="8" fill="#14213a"/>`+t.map((s,i)=>`<text x="${lx+8}" y="${T+18+i*18}" fill="#fff">${esc(s)}</text>`).join('')};
  svg.onpointerleave=()=>g.innerHTML=''}
 
 /* ---------- vues ---------- */
 const img=c=>c.img?`<img class="im" loading="lazy" alt="" src="${esc(c.img)}/low.webp">`:`<span class="im">${esc(c.num)}</span>`;
+const big=c=>c.img?`<img class="im" alt="" src="${esc(c.img)}/high.webp">`:img(c);
 function pf(){const cards=pool();const ds=[...new Set(cards.flatMap(days))].sort(),l={};return ds.map(d=>{let s=0;cards.forEach((c,i)=>{const v=c.hist[d]?.t;if(v!=null)l[i]=v;s+=(l[i]||0)*c.qty*fac(c).f});return{x:ts(d),y:s}})}
-function top_(){$('pf').setAttribute('height',innerWidth<600?150:190);chart($('pf'),[{n:'Valeur',c:'#1b1a16',p:cut(pf())}],{bg:'#ffd12e'})}
-let modeS='flat',shut=new Set(),askSets=false;try{const o=JSON.parse(localStorage.getItem('classeur.vue')||'{}');if(o.mode==='set')modeS='set';shut=new Set(o.shut||[])}catch{}
+function top_(){$('pf').setAttribute('height',innerWidth<600?118:200);const p=cut(pf());chart($('pf'),[{n:'Valeur',c:'#14213a',p}],{bg:'#ffd12e',area:1});const v=p.length>1?pct(p[0].y,p.at(-1).y):null;$('delta').hidden=v==null;if(v!=null)$('delta').textContent=(v>=0?'▲ ':'▼ ')+sp(v)+' '+({7:'en 7 jours',30:'en 30 jours',365:'en 1 an',0:'depuis le début'})[range]}
+let modeS='flat',lay='grid',shut=new Set(),askSets=false;try{const o=JSON.parse(localStorage.getItem('classeur.vue')||'{}');if(o.mode==='set')modeS='set';if(o.lay==='list')lay='list';shut=new Set(o.shut||[])}catch{}
 let tab='mine',dest=false;const pool=()=>cards.filter(c=>!!c.wish===(tab==='wish')),mine=()=>cards.filter(c=>!c.wish);
 function low(c){const l=last(c);if(!c.wish||!l)return'';if(c.tp&&est(c)<=c.tp)return'Prix visé atteint';if(c.dp){const m=Math.max(...pts(c,'t').filter(p=>p.x>=ts(day())-30*D).map(p=>p.y),0),p=pct(m,l.t);if(p<=-c.dp)return sp(p)+' en 30 jours'}return''}
-const keepView=()=>{if(!demo)try{localStorage.setItem('classeur.vue',JSON.stringify({mode:modeS,shut:[...shut]}))}catch{}},sid=c=>c.id.includes('-')?c.id.slice(0,c.id.lastIndexOf('-')):c.set;
+const keepView=()=>{if(!demo)try{localStorage.setItem('classeur.vue',JSON.stringify({mode:modeS,lay,shut:[...shut]}))}catch{}},sid=c=>c.id.includes('-')?c.id.slice(0,c.id.lastIndexOf('-')):c.set;
 const missOn=new Set(),setCache={},missErr=new Set();
 function missing(g,f){if(!g.t)return'';const all=setCache[g.k],own=new Set(mine().map(c=>c.id));let m=all?all.filter(c=>!own.has(c.id)):null;const n=m?m.length:Math.max(0,g.t-g.u);
  if(!n)return'<p class="done">Collection complète</p>';const on=missOn.has(g.k),k=esc(g.k);
@@ -238,39 +272,42 @@ function groups(l,s){const cards=mine();if(!sets&&!demo&&!askSets){askSets=true;
  const all={};for(const c of cards)(all[sid(c)]??=[]).push(c);const gs=[...m.values()];
  for(const g of gs){const a=all[g.k];g.u=new Set(a.map(c=>c.id)).size;g.q=a.reduce((t,c)=>t+c.qty,0);g.v=a.reduce((t,c)=>t+(est(c)||0)*c.qty,0);g.t=demo?0:+sets?.find(x=>x.id===g.k)?.cardCount?.total||0;g.d=Math.max(...a.map(c=>c.uid))}
  return gs.sort((a,b)=>s==='nom'?a.n.localeCompare(b.n,'fr'):s==='new'?b.d-a.d:b.v-a.v)}
-function render(){const all=cards;{const cards=pool(),W=tab==='wish',mode=W?'flat':modeS,has=cards.length>0,nb=all.filter(low).length;$('demoBar').hidden=!demo;$('empty').hidden=has||W;$('emptyW').hidden=has||!W;$('tt').textContent=W?'Mes envies':'Mes cartes';$('openAdd').textContent=W?'Ajouter une envie':'Ajouter';$('wn').textContent=nb||'';$('wn').title=nb?nb+' en baisse':'';document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));$('tools').hidden=$('topChart').hidden=$('refresh').hidden=!has;$('bar').hidden=!has;
+function render(){const all=cards;{const cards=pool(),W=tab==='wish',mode=W?'flat':modeS,has=cards.length>0,nb=all.filter(low).length;$('demoBar').hidden=!demo;$('empty').hidden=has||W;$('emptyW').hidden=has||!W;$('tt').textContent=W?'Mes envies':'Mon classeur';$('wn').textContent=nb||'';$('wn').title=nb?nb+' en baisse':'';document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));$('tools').hidden=$('topChart').hidden=$('refresh').hidden=$('opts').hidden=!has;if(!has)$('delta').hidden=true;
  const tot=cards.reduce((s,c)=>s+(est(c)||0)*c.qty,0);$('total').textContent=eur(tot);
  const b=cards.filter(c=>c.buy!=null&&last(c)),cost=b.reduce((s,c)=>s+c.buy*c.qty,0),now=b.reduce((s,c)=>s+est(c)*c.qty,0),n=cards.reduce((s,c)=>s+c.qty,0);
- $('gain').textContent=W?(has?(n>1?`Prix estimé de vos ${n} envies`:'Prix estimé de votre envie')+(nb?` · ${nb} en baisse`:''):'Suivez le prix des cartes que vous voulez'):!has?'Suivez la valeur de votre collection':`${n} carte${n>1?'s':''}`+(demo?'':` · prix français noté pour ${cards.filter(c=>c.obs).length} fiche${cards.filter(c=>c.obs).length>1?'s':''} sur ${cards.length}`)+(cost?` · ${now>=cost?'+':'−'}${eur(Math.abs(now-cost))} par rapport à vos achats`:'');
+ $('gain').textContent=W?(has?(n>1?`Prix estimé de vos ${n} envies`:'Prix estimé de votre envie')+(nb?`, dont ${nb} en baisse`:''):'Suivez le prix des cartes que vous voulez'):!has?'Suivez la valeur de votre collection':`${n} carte${n>1?'s':''}`+(cost?`, ${now>=cost?'+':'−'}${eur(Math.abs(now-cost))} par rapport à vos achats`:'');
  $('ranges').innerHTML=[[7,'7 j'],[30,'30 j'],[365,'1 an'],[0,'Tout']].map(([v,t])=>`<button data-r="${v}" aria-pressed="${v===range}">${t}</button>`).join('');
  const f=$('find').value.trim().toLowerCase(),s=$('sort').value,k={val:c=>-(est(c)||0)*c.qty,chg:c=>-(chg(c)??-1e9),new:c=>-c.uid}[s];
  const l=cards.filter(c=>(c.name+' '+c.set+' '+c.num).toLowerCase().includes(f)).sort(k?(a,b)=>k(a)-k(b):s==='num'?(a,b)=>(mode==='set'?0:a.set.localeCompare(b.set,'fr'))||a.num.localeCompare(b.num,'fr',{numeric:true}):(a,b)=>a.name.localeCompare(b.name,'fr'));
- const row=c=>`<button class="c" data-u="${+c.uid}">${img(c)}<span><b>${esc(c.name)}</b><span class="soft">${mode==='set'?'':esc(c.set)+' · '}n° ${esc(c.num)} · ${esc(c.etat)}${c.qty>1?' · ×'+ +c.qty:''}</span></span><span class="p">${eur(est(c))}<small>${c.none&&!last(c)?'pas de cote':sp(chg(c))}</small>${low(c)?`<small class="down">${low(c)}</small>`:''}<small>${c.obs?'français':last(c)?'toutes langues':''}</small></span></button>`;
- $('mode').hidden=!has||W;document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));$('list').classList.toggle('by',mode==='set');
- $('list').innerHTML=(mode==='set'?groups(l,s).map(g=>`<details class="g" data-g="${esc(g.k)}"${f||!shut.has(g.k)?' open':''}><summary><span>${esc(g.n)}</span><span>${eur(g.v)}</span><small>${g.t?`${g.u} carte${g.u>1?'s':''} différente${g.u>1?'s':''} sur ${g.t}`:`${g.u} carte${g.u>1?'s':''} différente${g.u>1?'s':''}`}${g.q>g.u?` · ${g.q} en tout`:''}</small>${g.t?`<span class="bar"><i style="width:${Math.min(100,g.u/g.t*100)}%"></i></span>`:''}</summary><div class="gl">${g.l.map(row).join('')}</div>${missing(g,f)}</details>`).join(''):l.map(row).join(''))||(has?'<p class="soft">Aucune carte ne correspond au filtre.</p>':'');
+ const G=lay==='grid',delta=c=>{const p=chg(c);return p==null?'':`<small class="${p>=0!==W?'up':'dn'}">${sp(p)}</small>`},pr=c=>c.none&&!last(c)?'Pas de cote':eur(est(c));
+ const row=c=>G?`<button class="c" data-u="${+c.uid}" aria-label="${esc(c.name)}, n° ${esc(c.num)}, ${esc(pr(c))}"><span class="pk">${img(c)}${c.qty>1?`<span class="qt">×${+c.qty}</span>`:''}</span><span class="nm">${esc(c.name)}</span><span class="pr">${pr(c)}</span>${low(c)?`<small class="down">${low(c)}</small>`:delta(c)}</button>`
+  :`<button class="c" data-u="${+c.uid}">${img(c)}<span><b>${esc(c.name)}</b><span class="soft">${mode==='set'?'':esc(c.set)+', '}n° ${esc(c.num)}, ${esc(c.etat)}${c.qty>1?', ×'+ +c.qty:''}</span></span><span class="p">${pr(c)}${low(c)?`<small class="down">${low(c)}</small>`:delta(c)}<small class="soft">${c.obs?'français':last(c)?'toutes langues':''}</small></span></button>`;
+ const vw=G?'gridv':'listv';document.querySelectorAll('#lay button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lay));
+ $('mode').hidden=!has||W;document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));$('list').className=mode==='set'?'':l.length?vw+(G?' page':''):'';
+ $('list').innerHTML=(mode==='set'?groups(l,s).map(g=>`<details class="g${G?' page':''}" data-g="${esc(g.k)}"${f||!shut.has(g.k)?' open':''}><summary><span>${esc(g.n)}</span><span>${eur(g.v)}</span><small>${g.t?`${g.u} carte${g.u>1?'s':''} différente${g.u>1?'s':''} sur ${g.t}`:`${g.u} carte${g.u>1?'s':''} différente${g.u>1?'s':''}`}${g.q>g.u?`, ${g.q} en tout`:''}</small>${g.t?`<span class="bar"><i style="width:${Math.min(100,g.u/g.t*100)}%"></i></span>`:''}</summary><div class="gl ${vw}">${g.l.map(row).join('')}</div>${missing(g,f)}</details>`).join(''):l.map(row).join(''))||(has?'<p class="soft">Aucune carte ne correspond au filtre.</p>':'');
  status();if(has)top_()}}
 const E=c=>encodeURIComponent([c.name,c.num,c.set].join(' '));
 const opened=new Set();$('cardIn').addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k)e.target.open?opened.add(k):opened.delete(k)},true);
 function view(c){if(cur!==c)opened.clear();const keep=cur===c&&$('dCard').open?$('dCard').scrollTop:0;cur=c;const l=last(c),first=days(c)[0];
- $('cardIn').innerHTML=`<div class="dh"><div><h2>${esc(c.name)}</h2><p class="soft">${esc(c.set)} · n° ${esc(c.num)}</p></div><button data-x>Fermer</button></div>
- <div class="top">${img(c)}<div><p class="big">${eur(est(c))}</p><p class="soft">${l?(c.obs?`Carte française en ${esc(c.etat)}, ${esc(fac(c).s)}`:`Toutes langues, en ${esc(c.etat)}. Notez un prix français plus bas.`):''}</p><p class="soft">Cote Cardmarket toutes langues : ${eur(l?.t)}${c.sub?" (autre version : la vôtre n'est pas cotée)":''}</p>${c.buy!=null&&l?`<p>Achetée ${eur(c.buy)} · ${sp(pct(c.buy,est(c)))||'–'}</p>`:''}</div></div>
+ $('cardIn').innerHTML=`<div class="dh"><div><h2>${esc(c.name)}</h2><p class="soft">${esc(c.set)}, n° ${esc(c.num)}</p></div><button data-x class="ib" aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div class="hero"><button class="pk" id="zoom" aria-label="Agrandir l'image">${big(c)}</button><div><p class="big">${eur(est(c))}</p><p class="soft">${l?(c.obs?`Carte française en ${esc(c.etat)}, ${esc(fac(c).s)}`:`Estimation en ${esc(c.etat)}. Notez un prix français plus bas pour l'affiner.`):''}</p><p class="soft">Toutes langues : ${eur(l?.t)}${c.sub?" (autre version : la vôtre n'est pas cotée)":''}</p>${c.buy!=null&&l?`<p>Achetée ${eur(c.buy)} <span class="${est(c)>=c.buy?'up':'dn'}">${sp(pct(c.buy,est(c)))||''}</span></p>`:''}</div></div>
  ${l?`<div class="st">${[['l','Prix mini'],['a1','Moy. 1 j'],['a7','Moy. 7 j'],['a30','Moy. 30 j']].map(([k,t])=>`<div><b>${eur(l[k])}</b><span class="soft">${t}</span></div>`).join('')}</div>`:'<p>Aucune cote Cardmarket pour cette carte pour le moment.</p>'}
  <section><h3>Évolution du prix</h3><div class="lg"><span><i style="background:var(--cm)"></i>Cardmarket, toutes langues</span>${l&&fac(c).f!==1?'<span><i style="background:var(--ink)"></i>'+(c.obs?'Votre carte française':'Votre état')+', estimation</span>':''}${(c.fr||[]).length?'<span><i class="d" style="background:var(--ink)"></i>Prix français notés</span>':''}<span><i style="border-top:2px dashed var(--soft);height:0"></i>Moyennes 30 j et 7 j</span>${pts(c,'e').length?'<span><i style="background:var(--eb)"></i>eBay, moyenne US</span>':''}${c.sales.length?'<span><i class="d" style="background:var(--eb)"></i>Ventes eBay notées</span>':''}</div><svg class="ch" id="cc" height="230" role="img" aria-label="Évolution du prix de la carte"></svg></section>
  ${c.wish?`<section class="box"><h3>Alerte de prix</h3>${low(c)?`<p class="down">${low(c)}</p>`:''}<form id="fl" class="f"><label>Prix visé (€)<input id="lT" inputmode="decimal" placeholder="Facultatif" value="${c.tp??''}"></label><label>Ou baisse en 30 j<select id="lD">${[0,5,10,15,20,30].map(v=>`<option value="${v}"${v===(c.dp||0)?' selected':''}>${v?v+' %':'Non'}</option>`).join('')}</select></label><button style="grid-column:1/-1">Enregistrer l'alerte</button></form><p class="soft">${demo?'':gh.tok?'Le robot vérifie chaque matin et vous prévient par GitHub.':"Sans jeton GitHub dans Réglages, l'alerte s'affiche seulement dans l'appli."}</p></section>`:''}
- ${l?`<section class="box"><h3>Prix de la carte française</h3><p class="soft">Ouvrez les offres Cardmarket, vérifiez que le filtre est sur « Français » et ${esc(c.etat)}, puis notez le prix habituel.</p>
- <a href="${esc(cmUrl(c))}" target="_blank" rel="noopener">${c.url||c.cm?'Voir cette carte en français sur Cardmarket':'Chercher la carte sur Cardmarket'}</a>
+ ${l?`<section class="box note"><h3>Prix de la carte française</h3><p class="soft">Ouvrez les offres Cardmarket, vérifiez que le filtre est sur « Français » et ${esc(c.etat)}, puis notez le prix habituel.</p>
+ <a class="link" href="${esc(cmUrl(c))}" target="_blank" rel="noopener">${c.url||c.cm?'Voir les offres en français':'Chercher la carte sur Cardmarket'}</a>
  <form id="fo" class="f"><label>Prix français (€)<input id="oP" inputmode="decimal" required></label><button style="align-self:end">Utiliser ce prix</button></form>
  ${(c.fr||[]).length?`<table>${c.fr.map((x,i)=>`<tr><td>${fd(ts(x.d),1)}</td><td>${esc(x.e)}</td><td>${eur(x.p)}</td><td><button data-dfr="${i}">Retirer</button></td></tr>`).join('')}</table>`:''}
  <details data-k="lien"><summary>Le lien n'ouvre pas la bonne carte ?</summary><form id="fu" class="f"><label style="grid-column:1/-1">Collez l'adresse de la bonne page Cardmarket<input id="uL" type="url" placeholder="https://www.cardmarket.com/fr/Pokemon/…" value="${esc(c.url||'')}"></label><button style="grid-column:1/-1">Enregistrer le lien</button></form></details></section>`:''}
- ${l?`<section><details data-k="etat"><summary>Prix selon l'état</summary><div class="es">${ET.map(e=>{const f=fac(c,e);return`<div class="${e===c.etat?'me':''}"><span>${e}</span><span class="tr"><i style="width:${Math.min(100,f.f*100)}%"></i></span><b>${eur(l.t*f.f)}</b><small class="soft">${esc(f.s)}</small></div>`}).join('')}</div>
+ ${c.wish?'<button class="main" id="got">Je l\'ai ! Mettre dans ma collection</button>':''}<section class="acc">${l?`<details data-k="etat"><summary>Prix selon l'état</summary><div class="es">${ET.map(e=>{const f=fac(c,e);return`<div class="${e===c.etat?'me':''}"><span>${e}</span><span class="tr"><i style="width:${Math.min(100,f.f*100)}%"></i></span><b>${eur(l.t*f.f)}</b><small class="soft">${esc(f.s)}</small></div>`}).join('')}</div>
  <p class="soft">${c.obs?'Estimations à partir du prix français que vous avez noté.':'Estimations à partir de la cote Cardmarket, toutes langues et tous états confondus.'}</p>
-</details></section>`:''}
- <section><details data-k="ebay"><summary>Ventes eBay${c.sales.length?` (${c.sales.length})`:''}</summary><div class="dv"><a href="https://www.ebay.fr/sch/i.html?_nkw=${E(c)}&LH_Sold=1&LH_Complete=1&_sop=13" target="_blank" rel="noopener">Voir les dernières ventes conclues sur eBay</a>
+</details>`:''}
+ <details data-k="ebay"><summary>Ventes eBay${c.sales.length?` (${c.sales.length})`:''}</summary><div class="dv"><a href="https://www.ebay.fr/sch/i.html?_nkw=${E(c)}&LH_Sold=1&LH_Complete=1&_sop=13" target="_blank" rel="noopener">Voir les dernières ventes conclues sur eBay</a>
  <form id="fv" class="f"><label>Date<input id="sD" type="date" required value="${day()}" max="${day()}"></label><label>Prix vendu (€)<input id="sP" inputmode="decimal" required></label><button style="grid-column:1/-1">Ajouter cette vente au graphique</button></form>
  ${c.sales.length?`<table>${c.sales.map((s,i)=>`<tr><td>${fd(ts(s.d),1)}</td><td>${eur(s.p)}</td><td><button data-ds="${i}">Retirer</button></td></tr>`).join('')}</table>`:''}
- ${demo?'':apiKey?`<button id="link">${c.pt?'Changer la carte reliée à eBay':'Relier au relevé eBay automatique'}</button><div id="cand" class="row"></div>`:'<p class="soft">Pour un relevé automatique, ajoutez une clé dans Réglages.</p>'}</div></details></section>
- ${c.wish?'<button class="main" id="got">Je l\'ai ! Mettre dans ma collection</button>':''}<section><details data-k="moi"><summary>${c.wish?`État souhaité : ${esc(c.etat)}`:`Mon exemplaire : ${esc(c.etat)}, ×${+c.qty}`}</summary><form id="fe" class="f"><label style="grid-column:1/-1">État<select id="eE">${ET.map(e=>`<option${e===c.etat?' selected':''}>${e}</option>`).join('')}</select></label>${c.wish?'':`<label>Quantité<input id="eQ" type="number" min="1" required value="${+c.qty}"></label><label>Prix d'achat (€)<input id="eP" inputmode="decimal" value="${c.buy??''}"></label>`}<button style="grid-column:1/-1">Enregistrer</button></form></details></section>
- <details data-k="rel"><summary>Tous les relevés</summary><table><tr><th>Date</th><th>Cardmarket</th><th>eBay</th></tr>${days(c).reverse().map(d=>`<tr><td>${fd(ts(d),1)}</td><td>${eur(c.hist[d].t)}</td><td>${eur(c.hist[d].e)}</td></tr>`).join('')}</table></details>
+ ${demo?'':apiKey?`<button id="link">${c.pt?'Changer la carte reliée à eBay':'Relier au relevé eBay automatique'}</button><div id="cand" class="row"></div>`:'<p class="soft">Pour un relevé automatique, ajoutez une clé dans Réglages.</p>'}</div></details>
+ <details data-k="moi"><summary>${c.wish?`État souhaité : ${esc(c.etat)}`:`Mon exemplaire : ${esc(c.etat)}, ×${+c.qty}`}</summary><form id="fe" class="f"><label style="grid-column:1/-1">État<select id="eE">${ET.map(e=>`<option${e===c.etat?' selected':''}>${e}</option>`).join('')}</select></label>${c.wish?'':`<label>Quantité<input id="eQ" type="number" min="1" required value="${+c.qty}"></label><label>Prix d'achat (€)<input id="eP" inputmode="decimal" value="${c.buy??''}"></label>`}<button style="grid-column:1/-1">Enregistrer</button></form></details>
+ <details data-k="rel"><summary>Tous les relevés</summary><table><tr><th>Date</th><th>Cardmarket</th><th>eBay</th></tr>${days(c).reverse().map(d=>`<tr><td>${fd(ts(d),1)}</td><td>${eur(c.hist[d].t)}</td><td>${eur(c.hist[d].e)}</td></tr>`).join('')}</table></details></section>
  <button id="del">Supprimer cette carte</button>`;
  document.querySelectorAll('#cardIn [data-k]').forEach(d=>d.open=opened.has(d.dataset.k));if(!$('dCard').open)$('dCard').showModal();$('dCard').scrollTop=keep;cchart()}
 function cchart(){const c=cur;if(!c||!$('cc'))return;const t=pts(c,'t'),S=[],f0=t[0];
@@ -284,6 +321,7 @@ document.addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x)
 document.querySelectorAll('dialog').forEach(d=>{d.addEventListener('click',e=>{if(e.target===d)d.close()});d.addEventListener('close',()=>{if(d.contains($('toast')))document.body.append($('toast'))})});
 $('ranges').onclick=e=>{const b=e.target.closest('[data-r]');if(b){range=+b.dataset.r;render()}};
 $('find').oninput=$('sort').onchange=render;$('refresh').onclick=()=>refresh(true);
+$('lay').onclick=e=>{const b=e.target.closest('[data-l]');if(b){lay=b.dataset.l;keepView();render()}};
 $('mode').onclick=e=>{const b=e.target.closest('[data-m]');if(b){modeS=b.dataset.m;keepView();render()}};
 $('list').onclick=e=>{const mb=e.target.closest('[data-miss]');if(mb)return toggleMiss(mb.dataset.miss);const al=e.target.closest('[data-all]');if(al){const k=al.dataset.all,x=sets?.find(x=>x.id===k);if(x&&setCache[k]){setDest(false);addMany(lacking(setCache[k],false).map(c=>toPick(c,x)),'','Near Mint',20000)}return}const ab=e.target.closest('[data-add]');if(ab)return addFrom(ab.dataset.in,ab.dataset.add);const h=e.target.closest('summary');if(h){const d=h.parentElement;if(!$('find').value.trim()){d.open?shut.add(d.dataset.g):shut.delete(d.dataset.g);keepView()}return}
  const b=e.target.closest('[data-u]');if(b)view(cards.find(c=>c.uid===+b.dataset.u))};
@@ -301,7 +339,7 @@ let multi=false,shown=[];const picks=new Map();
 function showCards(r,lang,m){const sn=c=>setSel?.name||setNames?.[c.id.slice(0,c.id.lastIndexOf('-'))]||c.id;$('msg').textContent=m;
  shown=r.map(c=>({id:c.id,lang,name:c.name,num:String(c.localId),set:sn(c),img:c.image||''}));drawRes()}
 function drawRes(){const own={},want=new Set(cards.filter(c=>c.wish).map(c=>c.id));for(const c of mine())own[c.id]=(own[c.id]||0)+c.qty;$('mb').hidden=shown.length<2&&!multi;
- $('res').innerHTML=shown.map((c,i)=>`<button type="button" data-i="${i}"${multi?` aria-pressed="${picks.has(c.id)}"`:''}>${img(c)}<b>${esc(c.name)}</b>${esc(c.set)} · ${esc(c.num)}${own[c.id]?`<br><span class="own">Déjà ×${+own[c.id]}</span>`:''}${want.has(c.id)?'<br><span class="own">Dans vos envies</span>':''}</button>`).join('');mBar()}
+ $('res').innerHTML=shown.map((c,i)=>`<button type="button" data-i="${i}"${multi?` aria-pressed="${picks.has(c.id)}"`:''}>${img(c)}<b>${esc(c.name)}</b>${esc(c.set)}, ${esc(c.num)}${own[c.id]?`<br><span class="own">Déjà ×${+own[c.id]}</span>`:''}${want.has(c.id)?'<br><span class="own">Dans vos envies</span>':''}</button>`).join('');mBar()}
 function mBar(){const n=picks.size,left=shown.some(c=>!picks.has(c.id));$('mOn').textContent=multi?'Annuler':'Sélectionner plusieurs cartes';$('mOn').setAttribute('aria-pressed',multi);$('mAll').hidden=!multi||!shown.length;$('mAll').textContent=left?`Tout sélectionner (${shown.length})`:'Tout désélectionner';
  $('fm').hidden=!multi||!n;$('mN').textContent=n+' carte'+(n>1?'s':'')+' sélectionnée'+(n>1?'s':'');$('mGo').textContent=n>1?`Ajouter ces ${n} cartes`:'Ajouter cette carte';allBtn()}
 function mOff(){multi=false;picks.clear();$('fm').hidden=true}
@@ -309,7 +347,7 @@ $('mOn').onclick=()=>{if(multi)mOff();else{multi=true;$('fa').hidden=true}drawRe
 $('mAll').onclick=()=>{const left=shown.some(c=>!picks.has(c.id));for(const c of shown)left?picks.set(c.id,c):picks.delete(c.id);drawRes()};
 $('res').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const c=shown[b.dataset.i];
  if(multi){picks.has(c.id)?picks.delete(c.id):picks.set(c.id,c);b.setAttribute('aria-pressed',picks.has(c.id));return mBar()}
- pick=c;$('sel').textContent=`${c.name} · ${c.set} · n° ${c.num}`;$('fa').hidden=false;allBtn();$('fa').scrollIntoView({block:'end'})};
+ pick=c;$('sel').textContent=`${c.name}, n° ${c.num}`;$('fa').hidden=false;allBtn();$('fa').scrollIntoView({block:'end'})};
 $('fm').onsubmit=e=>{e.preventDefault();if(picks.size)addMany([...picks.values()],$('mV').value,$('mE').value)};
 /* cartes de la collection que l'on n'a pas encore (ni dans les envies, si on ajoute aux envies) */
 const lacking=(all,w)=>{const h=new Set(cards.filter(c=>w||!c.wish).map(c=>c.id));return all.filter(c=>!h.has(c.id))};
@@ -345,7 +383,7 @@ $('cardIn').addEventListener('submit',e=>{e.preventDefault();const c=cur;if(e.ta
  else if(e.target.id==='fl'){const v=$('lT').value.trim(),p=v?num(v):null;if(v&&!p)return toast('Indiquez un prix valide, par exemple 12,50.');c.tp=p;c.dp=+$('lD').value;toast(p||c.dp?'Alerte enregistrée.':'Alerte désactivée.')}
  else if(c.wish){c.etat=$('eE').value;toast('Modifications enregistrées.')}
  else{c.etat=$('eE').value;c.qty=Math.max(1,parseInt($('eQ').value)||1);c.buy=$('eP').value.trim()?num($('eP').value):null;toast('Modifications enregistrées.')}save();view(c);render();if(c.wish&&!demo)pushT()});
-$('cardIn').addEventListener('click',async e=>{const c=cur,b=e.target.closest('button');if(!b)return;
+$('cardIn').addEventListener('click',async e=>{const c=cur,b=e.target.closest('button');if(!b)return;if(b.id==='zoom'){b.parentElement.classList.toggle('zoom');return}
  if(b.dataset.ds){const s=c.sales.splice(+b.dataset.ds,1)[0];save();view(c);toast('Vente retirée.',()=>{c.sales.push(s);c.sales.sort((a,b)=>b.d.localeCompare(a.d));save();if(cur===c&&$('dCard').open)view(c)})}
  if(b.id==='got'){delete c.wish;const o={tp:c.tp,dp:c.dp};delete c.tp;delete c.dp;c.qty=1;save();$('dCard').close();tab='mine';render();if(!demo)pushT();toast(c.name+' est dans votre collection !',()=>{c.wish=true;Object.assign(c,o);save();render();if(!demo)pushT()})}
  if(b.dataset.dfr){const x=c.fr.splice(+b.dataset.dfr,1)[0];ref(c);save();view(c);render();toast('Prix français retiré.',()=>{c.fr.push(x);c.fr.sort((a,b)=>b.d.localeCompare(a.d));ref(c);save();render();if(cur===c&&$('dCard').open)view(c)})}
@@ -371,7 +409,7 @@ $('demoOn').onclick=()=>{real=cards;demo=true;let z=7;const rnd=()=>(z=z*16807%2
  return{uid:i+1,id:'x',name,set,num,img:'',etat:['Near Mint','Excellent','Near Mint','Good'][i],qty:i===1?3:1,buy,hist,sales:[4,19,41].map(n=>{const x=new Date(t0);x.setDate(x.getDate()-n);return{d:day(x),p:Math.round(hist[day(x)].t*(1.05+rnd()*.15)*100)/100}})}});Object.assign(cards[3],{wish:true,qty:1,buy:null,dp:5,tp:90,sales:[]});tab='mine';render()};
 const ro=new ResizeObserver(()=>{if(pool().length)top_();if($('dCard').open)cchart()});ro.observe(document.body);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else boot()});
-const VER='14';$('ver').textContent='Version '+VER;
+const VER='15';$('ver').textContent='Version '+VER;
 async function fresh(){if(!location.protocol.startsWith('http'))return;try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=t.match(/const VER='(\d+)'/)?.[1];if(v&&+v>+VER){$('newBar').hidden=false;$('newGo').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch{}}
 let bl=0;async function boot(){if(Date.now()-bl<6e4)return;bl=Date.now();fresh();await pull();await refresh();flush()}
 render();boot();
