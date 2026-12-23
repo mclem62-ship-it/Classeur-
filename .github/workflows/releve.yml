@@ -1,0 +1,93 @@
+# À placer dans le dépôt sous : .github/workflows/releve.yml
+# Relève chaque jour les prix des cartes de data/cards.json et les ajoute à data/prices.json.
+name: Relevé des prix
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+  push:
+    paths: ['data/cards.json']
+permissions:
+  contents: write
+concurrency:
+  group: releve
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Relever les prix
+        env:
+          POKETRACE_KEY: ${{ secrets.POKETRACE_KEY }}
+        run: |
+          node --input-type=module <<'EOF'
+          import fs from 'node:fs';
+          const read = (f, d) => fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : d;
+          const list = read('data/cards.json', []), out = read('data/prices.json', { cards: {} });
+          const today = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+          const wait = ms => new Promise(r => setTimeout(r, ms));
+          async function get(url, headers = {}) {
+            for (let i = 0; ; i++) {
+              try {
+                const r = await fetch(url, { headers, signal: AbortSignal.timeout(20000) });
+                if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
+                return await r.json();
+              } catch (e) {
+                if (i >= 2 || [401, 403, 404].includes(e.status)) throw e;
+                await wait(3000 * (i + 1));
+              }
+            }
+          }
+          function cardmarket(j, v) {
+            const m = j.pricing?.cardmarket; if (!m) return null;
+            const g = (k, s) => typeof m[k + s] === 'number' && m[k + s] > 0 ? m[k + s] : null;
+            const has = s => g('trend', s) ?? g('avg', s) ?? g('avg30', s);
+            const s = has(v) != null ? v : v ? '' : '-holo';
+            return has(s) == null ? null : { t: has(s), l: g('low', s), a1: g('avg1', s), a7: g('avg7', s), a30: g('avg30', s) };
+          }
+          const src = (P, t, s) => { const o = P?.[t]?.US?.[s] ?? P?.[t]?.[s]; return o && typeof o.avg === 'number' && o.avg > 0 ? o : null; };
+          function ratios(P) {
+            const k = {};
+            for (const t of ['LIGHTLY_PLAYED', 'MODERATELY_PLAYED', 'HEAVILY_PLAYED', 'DAMAGED']) for (const s of ['ebay', 'tcgplayer']) {
+              const a = src(P, 'NEAR_MINT', s), b = src(P, t, s);
+              if (a && b && Math.min(a.saleCount ?? 0, b.saleCount ?? 0) >= 3) { k[t] = Math.round(Math.min(1, b.avg / a.avg) * 100) / 100; break; }
+            }
+            return k;
+          }
+          const key = process.env.POKETRACE_KEY;
+          let rate = null, ok = 0, ko = 0;
+          for (const c of list) {
+            if (!c?.id || !/^[a-z-]{2,6}$/i.test(c.lang || 'fr')) continue;
+            const o = out.cards[c.id + '|' + (c.v || '')] ??= { h: {} };
+            try {
+              const p = cardmarket(await get(`https://api.tcgdex.net/v2/${c.lang || 'fr'}/cards/${encodeURIComponent(c.id)}`), c.v || '');
+              if (p) o.h[today] = { ...o.h[today], ...p };
+              ok++;
+            } catch (e) { ko++; console.log('Cardmarket', c.id, e.message); }
+            if (key && c.pt) try {
+              await wait(2100);
+              const r = await get('https://api.poketrace.com/v2/cards/' + encodeURIComponent(c.pt), { 'X-API-Key': key });
+              const P = (r.data || r).prices, e = src(P, 'NEAR_MINT', 'ebay'), k = ratios(P);
+              if (Object.keys(k).length) o.k = k;
+              if (e) {
+                rate ??= (await get('https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR')).rates.EUR;
+                o.h[today] = { ...o.h[today], e: Math.round(e.avg * rate * 100) / 100 };
+              }
+            } catch (e) { console.log('eBay', c.id, e.message); }
+            await wait(150);
+          }
+          console.log(`${ok} carte(s) relevée(s), ${ko} échec(s)`);
+          fs.mkdirSync('data', { recursive: true });
+          fs.writeFileSync('data/prices.json', JSON.stringify(out));
+          if (list.length && !ok) process.exit(1);
+          EOF
+      - name: Enregistrer
+        run: |
+          git config user.name "releve-prix"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/prices.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Relevé des prix"
+          git pull --rebase
+          git push
