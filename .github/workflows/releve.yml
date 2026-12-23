@@ -15,20 +15,19 @@ jobs:
            if(EN[k])return `https://assets.tcgdex.net/en/${EN[k]}/${k}/${encodeURIComponent(l)}/${big?'high':'low'}.webp`;
            const r=RE[k],n=r?r[1][+l.replace(/\D/g,'')-1]:l.replace(/^(H?)0+(?=\d)/,'$1'),s=r?r[0]:SX[k];return s&&n?`https://images.scrydex.com/pokemon/${s}-${encodeURIComponent(n)}/${big?'large':'small'}`:''};
           
-          let noms=null;async function loadNoms(){if(!noms){const l=await (await fetch('https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon_species_names.csv')).text().then(t=>{const m={};for(const r of t.split('\n').slice(1)){const[a,b,c]=r.split(',');(m[a]??={})[b]=c}return Object.values(m).filter(x=>x[5]).map(x=>[x[5],x[9],x[1]])});noms={l,by:l.flatMap(x=>[[x[2],x[0]],[x[1].toLowerCase(),x[0]]]).sort((a,b)=>b[0].length-a[0].length)}}return noms}
-          const REG=[['アローラ',"d'Alola"],['ガラル','de Galar'],['ヒスイ','de Hisui'],['パルデア','de Paldea']];
-          function frName(n){if(!noms)return{name:n};const part=t=>{const low=t.toLowerCase(),x=noms.by.find(([k])=>/[^\x00-\x7f]/.test(k)?t.includes(k):new RegExp('(^|[^a-z])'+k.replace(/[^a-z0-9 ]/g,'.')+'([^a-z]|$)').test(low));if(!x)return null;const i=low.indexOf(x[0]),pre=i>0?t.slice(0,i):'',rg=REG.find(r=>pre.endsWith(r[0]));return(/メガ$/.test(pre)?'Méga-':'')+x[1]+(rg?' '+rg[1]:'')};
-           const ps=n.split(/[&＆]/).map(part);if(ps.some(p=>!p))return{name:n};const sx=n.match(/(ex|EX|GX|VMAX|VSTAR|V-UNION|V|BREAK)\s*$/);return{name:ps.join(' & ')+(sx?' '+sx[1]:''),on:n}}
-          async function toFr(l){try{await loadNoms()}catch{}return l.map(c=>{const x=frName(c.name);return{...c,...x}})}
-          
           const js = async u => { for (let i = 0; i < 3; i++) try { const r = await fetch('https://api.tcgdex.net/v2/' + u); if (r.ok) return await r.json(); if (r.status === 404) return null; } catch {} return null; };
-          const et = async u => { for (let i = 0; i < 2; i++) try { const r = await fetch(u, { method: 'HEAD' }); return r.ok ? (r.headers.get('etag') || 'none') : 'ko'; } catch {} return 'ko'; };
-          let n = 0, fr = 0, im = 0, al = 0, no = 0; const E = {}, ex = [], un = [], rar = {}; let k = 0;
-          for (const x of (await js('ja/sets')).filter(x => !/^([AB]\d|P-[AB]|CS)/.test(x.id))) { const l = await toFr((await js('ja/sets/' + encodeURIComponent(x.id)))?.cards || []); let i = 0;
-            for (const c of l) { n++; if (c.on) { fr++; if (n % 211 === 0) ex.push(c.on + '=' + c.name); } else if (n % 97 === 0) un.push(c.name); }
-            await Promise.all(Array.from({ length: 8 }, async () => { while (i < l.length) { const c = { ...l[i++], lang: 'ja' }; if (c.image) { im++; continue; } const u = alt(c); if (!u) { no++; continue; } al++; (E[await et(u)] ??= []).push(c.id); } }));
-            for (const c of [l[3], l.at(-1), l[Math.floor(l.length / 2)]].filter(Boolean)) { const j = await js('ja/cards/' + encodeURIComponent(c.id)); rar[j?.rarity] = (rar[j?.rarity] || 0) + 1; } }
-          console.log('DIAG cartes', n, 'nom FR', fr, 'image ja', im, 'secours', al, 'sans', no, 'doublons', JSON.stringify(Object.entries(E).filter(([e, l]) => l.length > 3 || e === 'ko').map(([e, l]) => [e.slice(0, 14), l.length, l.slice(0, 6)])));
-          console.log('DIAG ex', ex.join(' | ')); console.log('DIAG non', un.join(' | ')); console.log('DIAG rar', JSON.stringify(rar));
+          const BK = /cfg13PmuXBh86|cfl2loWl84E/;
+          const ok = async u => { for (let i = 0; i < 2; i++) try { const r = await fetch(u, { method: 'HEAD' }); return r.ok && !BK.test(r.headers.get('etag') || ''); } catch {} return false; };
+          const SC = 'https://images.scrydex.com/pokemon/', LI = 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpc/';
+          const V = { PMCG1: ['base1'], PMCG2: ['base2', 'jungle'], PMCG3: ['base3', 'fossil'], PMCG4: ['base4', 'base5'], PMCG5: ['gym1'], PMCG6: ['gym2'], 'M-P': ['mp', 'mep', 'm-p'], 'SV-P': ['svp', 'sv-p'], BW8a: ['bw8a', 'bw8sf', 'bw8f', 'bw8'] };
+          const LM = { 'M-P': 'MP', 'SV-P': 'SVP', BW8a: 'BW8f' };
+          for (const x of (await js('ja/sets')).filter(x => !/^([AB]\d|P-[AB]|CS)/.test(x.id))) { const m = ((await js('ja/sets/' + encodeURIComponent(x.id)))?.cards || []).filter(c => !c.image && !alt({ ...c, lang: 'ja' })); if (!m.length) continue;
+            const low = x.id.toLowerCase(), c = V[x.id] || [low.replace(/^s(?=\d)/, 'swsh').replace(/^e(?=\d)/, 'ecard'), low], res = {}, ko = [];
+            let i = 0; await Promise.all(Array.from({ length: 8 }, async () => { while (i < m.length) { const k = m[i++], n = String(k.localId).replace(/^0+(?=.)/, ''); let hit = '';
+              for (const p of c) if (await ok(SC + p + '_ja-' + n + '/small')) { hit = p; break; }
+              const l = LM[x.id] || x.id, lim = await ok(`${LI}${l}/${l}_${n}_R_JP_SM.png`); if (lim) res.LIM = (res.LIM || 0) + 1;
+              if (hit) res[hit] = (res[hit] || 0) + 1; else ko.push(k.localId + (lim ? 'L' : '')); } }));
+            console.log('DIAG', x.id, 'manque', m.length, JSON.stringify(res), 'reste', ko.length, ko.sort().slice(0, 45).join()); }
+          for (const s of ['PMCG1', 'PMCG2', 'PMCG4', 'E1']) console.log('DIAG L', s, (await js('ja/sets/' + s)).cards.map(c => c.localId + c.name).join(' '));
           EOF
           node /tmp/d.mjs
