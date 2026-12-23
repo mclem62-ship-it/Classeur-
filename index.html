@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffd12e"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#ffd12e"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon2-192.png"><link rel="apple-touch-icon" href="icon2-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mon classeur">
 <title>Mon classeur de cartes</title>
@@ -371,7 +371,7 @@ $('demoOn').onclick=()=>{real=cards;demo=true;let z=7;const rnd=()=>(z=z*16807%2
  return{uid:i+1,id:'x',name,set,num,img:'',etat:['Near Mint','Excellent','Near Mint','Good'][i],qty:i===1?3:1,buy,hist,sales:[4,19,41].map(n=>{const x=new Date(t0);x.setDate(x.getDate()-n);return{d:day(x),p:Math.round(hist[day(x)].t*(1.05+rnd()*.15)*100)/100}})}});Object.assign(cards[3],{wish:true,qty:1,buy:null,dp:5,tp:90,sales:[]});tab='mine';render()};
 const ro=new ResizeObserver(()=>{if(pool().length)top_();if($('dCard').open)cchart()});ro.observe(document.body);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else boot()});
-const VER='13';$('ver').textContent='Version '+VER;
+const VER='14';$('ver').textContent='Version '+VER;
 async function fresh(){if(!location.protocol.startsWith('http'))return;try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=t.match(/const VER='(\d+)'/)?.[1];if(v&&+v>+VER){$('newBar').hidden=false;$('newGo').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch{}}
 let bl=0;async function boot(){if(Date.now()-bl<6e4)return;bl=Date.now();fresh();await pull();await refresh();flush()}
 render();boot();
