@@ -10,15 +10,10 @@ jobs:
         with: { ref: donnees }
       - run: |
           cat > /tmp/d.mjs <<'EOF'
-          import fs from 'fs';
-          const ids = [...new Set(JSON.parse(fs.readFileSync('data/cards.json')).map(c => c.id))], R = {};
-          const g = async (l, id) => { try { const r = await fetch(`https://api.tcgdex.net/v2/${l}/cards/${encodeURIComponent(id)}`); return r.ok ? await r.json() : {}; } catch { return {}; } };
-          const hd = async u => { try { return (await fetch(u + '/low.webp', { method: 'HEAD' })).status; } catch { return 'ERR'; } };
-          for (const id of ids) {
-            const s = id.slice(0, id.lastIndexOf('-')), o = R[s] ??= { n: 0, fr: {}, en: {}, miss: [] }; o.n++;
-            const a = await g('fr', id), k = a.image ? await hd(a.image) : 'absente'; o.fr[k] = (o.fr[k] || 0) + 1;
-            if (k !== 200) { const b = await g('en', id), e = b.image ? await hd(b.image) : 'absente'; o.en[e] = (o.en[e] || 0) + 1; o.miss.push(id.slice(s.length + 1)); if (!o.ex) o.ex = b.image || ''; }
-          }
-          for (const [s, o] of Object.entries(R)) console.log('DIAG', s, JSON.stringify(o));
+          const g = async p => { try { const r = await fetch('https://api.tcgdex.net/v2/' + p); return r.ok ? await r.json() : { err: r.status }; } catch (e) { return { err: e.message }; } };
+          const hd = async u => { try { return (await fetch(u, { method: 'HEAD' })).status; } catch { return 'ERR'; } };
+          const l = await g('fr/sets'); console.log('DIAG sets', l.filter(x => /promo|30|p$/i.test(x.name + ' ' + x.id)).map(x => x.id + '=' + x.name + ':' + x.cardCount?.total).join(' | '));
+          const m = await g('fr/sets/mep'); console.log('DIAG mep', m.name, m.cards?.length, m.cards?.filter(c => !c.image).map(c => c.localId).join());
+          for (const n of ['094','095','096','097','098','099','100','101','102','103','104','105','106','107','108','109','110']) { const f = await g('fr/cards/mep-' + n), e = await g('en/cards/mep-' + n); console.log('DIAG', n, f.name, f.err || '', 'fr', f.image ? await hd(f.image + '/low.webp') : '-', 'en', e.image ? await hd(e.image + '/low.webp') : '-', 'cote', f.pricing?.cardmarket?.trend ?? '-', 'scrydex', await hd('https://images.scrydex.com/pokemon/mep-' + +n + '/small')); }
           EOF
           node /tmp/d.mjs
