@@ -84,7 +84,7 @@ summary{cursor:pointer;min-height:44px;padding-top:10px}
 <dialog id="dAdd" aria-labelledby="tAdd"><div class="in"><div class="dh"><h2 id="tAdd">Ajouter une carte</h2><button data-x>Fermer</button></div>
  <div class="row sg" id="dest" role="group" aria-label="Ajouter à"><button type="button" data-w="">Ma collection</button><button type="button" data-w="1">Mes envies</button></div>
  <form class="q" id="fs"><label>Nom<input id="qn" placeholder="Dracaufeu" autocomplete="off"></label><label>Numéro<input id="qi" placeholder="4/102" autocomplete="off"></label><label style="grid-column:1/-1">Collection<input id="qs" type="search" placeholder="Écarlate et Violet, Évolutions…" autocomplete="off"></label><div id="sets" hidden></div><button class="main">Chercher</button></form>
- <p id="msg" class="soft" role="status"></p><div class="row" id="mb" hidden><button id="mOn" aria-pressed="false">Sélectionner plusieurs cartes</button><button id="mAll" hidden>Tout sélectionner</button></div><div id="res"></div>
+ <p id="msg" class="soft" role="status"></p><button class="main" id="allGo" hidden></button><p class="soft" id="allNote" hidden></p><div class="row" id="mb" hidden><button id="mOn" aria-pressed="false">Sélectionner plusieurs cartes</button><button id="mAll" hidden>Tout sélectionner</button></div><div id="res"></div>
  <form id="fm" class="box" hidden><b id="mN" role="status"></b><div class="f"><label>État de ces cartes<select id="mE"><option>Mint</option><option selected>Near Mint</option><option>Excellent</option><option>Good</option><option>Light Played</option><option>Played</option><option>Poor</option></select></label><label>Version<select id="mV"><option value="">Normale</option><option value="-holo">Holo / reverse</option></select></label></div><button class="main" id="mGo"></button></form>
  <form id="fa" hidden class="box"><h3 id="sel"></h3><div class="f">
   <label>Version<select id="aV"><option value="">Normale</option><option value="-holo">Holo / reverse</option></select></label>
@@ -144,8 +144,8 @@ try{cards=JSON.parse(localStorage.getItem(KEY))||[];apiKey=localStorage.getItem(
 /* les moyennes ne servent qu'au premier et au dernier relevé : on allège les autres jours */
 function slim(){for(const c of cards){const k=Object.keys(c.hist).filter(d=>c.hist[d].t!=null).sort();for(const d of k.slice(1,-1)){const h=c.hist[d];if('l'in h)c.hist[d]={t:h.t,...(h.e!=null?{e:h.e}:{})}}}}
 function save(){if(demo)return;slim();try{localStorage.setItem(KEY,JSON.stringify(cards))}catch{toast("Enregistrement impossible dans ce navigateur. Ouvrez l'appli hors navigation privée.")}}
-let tt;function toast(m,undo){const t=$('toast'),b=t.lastElementChild;t.firstElementChild.textContent=m;b.hidden=!undo;b.onclick=()=>{undo();t.hidden=true};t.hidden=false;
- const o=document.querySelector('dialog[open]');(o||document.body).append(t);clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,7000)}
+let tt;function toast(m,undo,ms=7000){const t=$('toast'),b=t.lastElementChild;t.firstElementChild.textContent=m;b.hidden=!undo;b.onclick=()=>{undo();t.hidden=true};t.hidden=false;
+ const o=document.querySelector('dialog[open]');(o||document.body).append(t);clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,ms)}
 
 /* ---------- état des cartes ---------- */
 const ET=['Mint','Near Mint','Excellent','Good','Light Played','Played','Poor'],US={Excellent:'LIGHTLY_PLAYED',Good:'MODERATELY_PLAYED','Light Played':'HEAVILY_PLAYED',Played:'HEAVILY_PLAYED',Poor:'DAMAGED'};
@@ -229,7 +229,7 @@ function missing(g,f){if(!g.t)return'';const all=setCache[g.k],own=new Set(mine(
  if(!n)return'<p class="done">Collection complète</p>';const on=missOn.has(g.k),k=esc(g.k);
  let h=`<button class="mt" data-miss="${k}" aria-expanded="${on}">${on?'Masquer les cartes manquantes':n>1?`Voir les ${n} cartes manquantes`:'Voir la carte manquante'}</button>`;
  if(!on)return h;if(!m)return h+`<p class="soft mw" role="status">${missErr.has(g.k)?'Liste indisponible pour le moment. Réessayez plus tard.':'Chargement…'}</p>`;if(f)m=m.filter(c=>norm(c.name+' '+c.localId).includes(norm(f)));
- return h+(m.length?`<p class="soft mw">Il vous en manque ${n}. Touchez une carte pour l'ajouter.</p><div class="mg">${m.map(c=>`<button data-add="${esc(c.id)}" data-in="${k}">${img({img:c.image,num:c.localId})}<b>${esc(c.name)}</b>n° ${esc(c.localId)}</button>`).join('')}</div>`:'<p class="soft mw">Aucune carte manquante ne correspond au filtre.</p>')}
+ return h+(m.length?`<p class="soft mw">Il vous en manque ${n}. Touchez une carte pour l'ajouter.</p>${!f&&n>1?`<button class="mt" data-all="${k}">Ajouter ces ${n} cartes d'un coup</button>`:''}<div class="mg">${m.map(c=>`<button data-add="${esc(c.id)}" data-in="${k}">${img({img:c.image,num:c.localId})}<b>${esc(c.name)}</b>n° ${esc(c.localId)}</button>`).join('')}</div>`:'<p class="soft mw">Aucune carte manquante ne correspond au filtre.</p>')}
 async function toggleMiss(k){if(missOn.delete(k))return render();missOn.add(k);missErr.delete(k);render();if(setCache[k])return;
  try{setCache[k]=(await get(API+'fr/sets/'+encodeURIComponent(k))).cards||[];if(!setCache[k].length){delete setCache[k];missErr.add(k)}}catch{missErr.add(k)}render()}
 async function addFrom(k,id){const c=setCache[k]?.find(c=>c.id===id),x=sets?.find(x=>x.id===k);if(!c||!x)return;clearAdd();setSel=x;setCards=setCache[k];$('qs').value=x.name;$('qi').value=c.localId;$('fs').classList.add('on');setDest(false);$('dAdd').showModal();await search();const i=shown.findIndex(c=>c.id===id);if(i>=0)$('res').querySelector(`[data-i="${i}"]`)?.click()}
@@ -285,9 +285,9 @@ document.querySelectorAll('dialog').forEach(d=>{d.addEventListener('click',e=>{i
 $('ranges').onclick=e=>{const b=e.target.closest('[data-r]');if(b){range=+b.dataset.r;render()}};
 $('find').oninput=$('sort').onchange=render;$('refresh').onclick=()=>refresh(true);
 $('mode').onclick=e=>{const b=e.target.closest('[data-m]');if(b){modeS=b.dataset.m;keepView();render()}};
-$('list').onclick=e=>{const mb=e.target.closest('[data-miss]');if(mb)return toggleMiss(mb.dataset.miss);const ab=e.target.closest('[data-add]');if(ab)return addFrom(ab.dataset.in,ab.dataset.add);const h=e.target.closest('summary');if(h){const d=h.parentElement;if(!$('find').value.trim()){d.open?shut.add(d.dataset.g):shut.delete(d.dataset.g);keepView()}return}
+$('list').onclick=e=>{const mb=e.target.closest('[data-miss]');if(mb)return toggleMiss(mb.dataset.miss);const al=e.target.closest('[data-all]');if(al){const k=al.dataset.all,x=sets?.find(x=>x.id===k);if(x&&setCache[k]){setDest(false);addMany(lacking(setCache[k],false).map(c=>toPick(c,x)),'','Near Mint',20000)}return}const ab=e.target.closest('[data-add]');if(ab)return addFrom(ab.dataset.in,ab.dataset.add);const h=e.target.closest('summary');if(h){const d=h.parentElement;if(!$('find').value.trim()){d.open?shut.add(d.dataset.g):shut.delete(d.dataset.g);keepView()}return}
  const b=e.target.closest('[data-u]');if(b)view(cards.find(c=>c.uid===+b.dataset.u))};
-const setDest=v=>{dest=v;$('dAdd').classList.toggle('wsh',v);$('tAdd').textContent=v?'Ajouter une envie':'Ajouter une carte';document.querySelectorAll('#dest button').forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.w===v))};
+const setDest=v=>{dest=v;$('dAdd').classList.toggle('wsh',v);$('tAdd').textContent=v?'Ajouter une envie':'Ajouter une carte';document.querySelectorAll('#dest button').forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.w===v));allBtn()};
 $('dest').onclick=e=>{const b=e.target.closest('[data-w]');if(b)setDest(!!b.dataset.w)};$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b&&tab!==b.dataset.t){tab=b.dataset.t;$('find').value='';render()}};
 $('openAdd').onclick=$('add2').onclick=$('add3').onclick=()=>{setDest(tab==='wish');if(demo)return toast('Quittez la démo pour ajouter vos cartes.');if(shown.length)drawRes();$('dAdd').showModal()};
 const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),n0=x=>String(x).trim().replace(/^0+(?=.)/,'').toLowerCase();
@@ -303,20 +303,27 @@ function showCards(r,lang,m){const sn=c=>setSel?.name||setNames?.[c.id.slice(0,c
 function drawRes(){const own={},want=new Set(cards.filter(c=>c.wish).map(c=>c.id));for(const c of mine())own[c.id]=(own[c.id]||0)+c.qty;$('mb').hidden=shown.length<2&&!multi;
  $('res').innerHTML=shown.map((c,i)=>`<button type="button" data-i="${i}"${multi?` aria-pressed="${picks.has(c.id)}"`:''}>${img(c)}<b>${esc(c.name)}</b>${esc(c.set)} · ${esc(c.num)}${own[c.id]?`<br><span class="own">Déjà ×${+own[c.id]}</span>`:''}${want.has(c.id)?'<br><span class="own">Dans vos envies</span>':''}</button>`).join('');mBar()}
 function mBar(){const n=picks.size,left=shown.some(c=>!picks.has(c.id));$('mOn').textContent=multi?'Annuler':'Sélectionner plusieurs cartes';$('mOn').setAttribute('aria-pressed',multi);$('mAll').hidden=!multi||!shown.length;$('mAll').textContent=left?`Tout sélectionner (${shown.length})`:'Tout désélectionner';
- $('fm').hidden=!multi||!n;$('mN').textContent=n+' carte'+(n>1?'s':'')+' sélectionnée'+(n>1?'s':'');$('mGo').textContent=n>1?`Ajouter ces ${n} cartes`:'Ajouter cette carte'}
+ $('fm').hidden=!multi||!n;$('mN').textContent=n+' carte'+(n>1?'s':'')+' sélectionnée'+(n>1?'s':'');$('mGo').textContent=n>1?`Ajouter ces ${n} cartes`:'Ajouter cette carte';allBtn()}
 function mOff(){multi=false;picks.clear();$('fm').hidden=true}
 $('mOn').onclick=()=>{if(multi)mOff();else{multi=true;$('fa').hidden=true}drawRes()};
 $('mAll').onclick=()=>{const left=shown.some(c=>!picks.has(c.id));for(const c of shown)left?picks.set(c.id,c):picks.delete(c.id);drawRes()};
 $('res').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const c=shown[b.dataset.i];
  if(multi){picks.has(c.id)?picks.delete(c.id):picks.set(c.id,c);b.setAttribute('aria-pressed',picks.has(c.id));return mBar()}
- pick=c;$('sel').textContent=`${c.name} · ${c.set} · n° ${c.num}`;$('fa').hidden=false;$('fa').scrollIntoView({block:'end'})};
-$('fm').onsubmit=async e=>{e.preventDefault();const v=$('mV').value,etat=$('mE').value,t=Date.now(),neu=[],plus=[];let dup=0;if(!picks.size)return;tab=dest?'wish':'mine';
- for(const p of picks.values()){const o=cards.find(c=>!!c.wish===dest&&c.id===p.id&&(c.v||'')===v&&c.etat===etat);if(o&&dest)dup++;else if(o){o.qty++;plus.push(o)}else{const c={uid:t+neu.length,...p,v,etat,qty:1,buy:null,hist:{},sales:[],...(dest?{wish:true,dp:10,tp:null}:{})};neu.push(c)}}
- cards.push(...neu);save();$('dAdd').close();clearAdd();render();navigator.storage?.persist?.().catch(()=>{});
- toast([neu.length?`${neu.length} carte${neu.length>1?'s ajoutées':' ajoutée'}`:'',plus.length?`${plus.length} déjà présente${plus.length>1?'s':''} : quantité +1`:'',dup?`${dup} déjà dans vos envies`:''].filter(Boolean).join(', ')+'.',()=>{cards=cards.filter(c=>!neu.includes(c));for(const o of plus)o.qty--;save();render();pushT(neu.map(ck))});
- pushT();await refresh()};
-function clearAdd(){mOff();$('fa').reset();$('fa').hidden=true;$('res').innerHTML='';shown=[];$('mb').hidden=true;$('msg').textContent='';$('fs').reset();setSel=setCards=null;$('fs').classList.remove('on');$('sets').hidden=true}
-async function search(){const my=++seq,q=$('qn').value.trim(),n=n0($('qi').value.split('/')[0]),pl=t=>t+' carte'+(t>1?'s':'');$('fa').hidden=true;$('res').innerHTML='';shown=[];$('mb').hidden=!multi;
+ pick=c;$('sel').textContent=`${c.name} · ${c.set} · n° ${c.num}`;$('fa').hidden=false;allBtn();$('fa').scrollIntoView({block:'end'})};
+$('fm').onsubmit=e=>{e.preventDefault();if(picks.size)addMany([...picks.values()],$('mV').value,$('mE').value)};
+/* cartes de la collection que l'on n'a pas encore (ni dans les envies, si on ajoute aux envies) */
+const lacking=(all,w)=>{const h=new Set(cards.filter(c=>w||!c.wish).map(c=>c.id));return all.filter(c=>!h.has(c.id))};
+const toPick=(c,x)=>({id:c.id,lang:'fr',name:c.name,num:String(c.localId),set:x.name,img:c.image||''});
+function allBtn(){const on=!multi&&setSel&&setCards?.length&&!$('qn').value.trim()&&!$('qi').value.trim()&&$('fa').hidden,n=on?lacking(setCards,dest).length:0;$('allGo').hidden=$('allNote').hidden=!on||!n;if(!n)return;
+ $('allGo').textContent=(n===setCards.length?`Ajouter toute la collection (${n})`:n>1?`Ajouter les ${n} cartes manquantes`:'Ajouter la carte manquante')+(dest?' à mes envies':'');$('allNote').textContent='En Near Mint, version normale. Modifiable ensuite carte par carte.'}
+$('allGo').onclick=()=>addMany(lacking(setCards,dest).map(c=>toPick(c,setSel)),'','Near Mint',20000);
+async function addMany(list,v,etat,ms){const t=Date.now(),neu=[],plus=[];let dup=0;if(!list.length)return;tab=dest?'wish':'mine';
+ for(const p of list){const o=cards.find(c=>!!c.wish===dest&&c.id===p.id&&(c.v||'')===v&&c.etat===etat);if(o&&dest)dup++;else if(o){o.qty++;plus.push(o)}else neu.push({uid:t+neu.length,...p,v,etat,qty:1,buy:null,hist:{},sales:[],...(dest?{wish:true,dp:10,tp:null}:{})})}
+ cards.push(...neu);save();if($('dAdd').open)$('dAdd').close();clearAdd();render();navigator.storage?.persist?.().catch(()=>{});
+ toast([neu.length?`${neu.length} carte${neu.length>1?'s ajoutées':' ajoutée'}`:'',plus.length?`${plus.length} déjà présente${plus.length>1?'s':''} : quantité +1`:'',dup?`${dup} déjà dans vos envies`:''].filter(Boolean).join(', ')+'.',()=>{cards=cards.filter(c=>!neu.includes(c));for(const o of plus)o.qty--;save();render();pushT(neu.map(ck))},ms);
+ pushT();await refresh()}
+function clearAdd(){mOff();$('fa').reset();$('fa').hidden=true;$('res').innerHTML='';shown=[];$('mb').hidden=$('allGo').hidden=$('allNote').hidden=true;$('msg').textContent='';$('fs').reset();setSel=setCards=null;$('fs').classList.remove('on');$('sets').hidden=true}
+async function search(){const my=++seq,q=$('qn').value.trim(),n=n0($('qi').value.split('/')[0]),pl=t=>t+' carte'+(t>1?'s':'');$('fa').hidden=true;$('res').innerHTML='';shown=[];$('mb').hidden=!multi;$('allGo').hidden=$('allNote').hidden=true;
  if(!setSel&&$('qs').value.trim()){try{await loadSets()}catch{$('msg').textContent=NET;return}const l=found(),x=l.length===1?l[0]:l.find(x=>norm(x.name)===norm($('qs').value));if(x)return pickSet(x);$('msg').textContent=l.length?'Touchez votre collection dans la liste.':'Aucune collection ne correspond. Vérifiez le nom ou videz ce champ.';return showSets()}
  if(!setSel&&!q){$('msg').textContent='Indiquez un nom de carte ou une collection.';return}$('msg').textContent='Recherche…';
  try{if(setSel){const all=setCards||(await get(API+'fr/sets/'+encodeURIComponent(setSel.id))).cards||[];if(my!==seq)return;setCards=all;const r=all.filter(c=>(!q||norm(c.name).includes(norm(q)))&&(!n||n0(c.localId)===n));
@@ -364,7 +371,7 @@ $('demoOn').onclick=()=>{real=cards;demo=true;let z=7;const rnd=()=>(z=z*16807%2
  return{uid:i+1,id:'x',name,set,num,img:'',etat:['Near Mint','Excellent','Near Mint','Good'][i],qty:i===1?3:1,buy,hist,sales:[4,19,41].map(n=>{const x=new Date(t0);x.setDate(x.getDate()-n);return{d:day(x),p:Math.round(hist[day(x)].t*(1.05+rnd()*.15)*100)/100}})}});Object.assign(cards[3],{wish:true,qty:1,buy:null,dp:5,tp:90,sales:[]});tab='mine';render()};
 const ro=new ResizeObserver(()=>{if(pool().length)top_();if($('dCard').open)cchart()});ro.observe(document.body);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else boot()});
-const VER='12';$('ver').textContent='Version '+VER;
+const VER='13';$('ver').textContent='Version '+VER;
 async function fresh(){if(!location.protocol.startsWith('http'))return;try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=t.match(/const VER='(\d+)'/)?.[1];if(v&&+v>+VER){$('newBar').hidden=false;$('newGo').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch{}}
 let bl=0;async function boot(){if(Date.now()-bl<6e4)return;bl=Date.now();fresh();await pull();await refresh();flush()}
 render();boot();
