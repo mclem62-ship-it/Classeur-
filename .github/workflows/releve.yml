@@ -159,6 +159,7 @@ jobs:
             const ALIAS = { '30th': '30e Anniversaire', '30th-c': '30e Anniversaire', swshp: 'Promos Épée et Bouclier', svp: 'Promos Écarlate et Violet', smp: 'Promos Soleil et Lune', xyp: 'Promos XY', bwp: 'Promos Noir et Blanc', mep: 'Promos Méga-Évolution' };
             const code = id => id.slice(0, id.lastIndexOf('-')), promo = id => /^Promos/.test(ALIAS[code(id)] || ''), digits = x => n0(x).replace(/^[a-z]+0*(?=\d)/, '');
             if (F.v !== 2) { for (const id of Object.keys(F.t)) if (ALIAS[code(id)]) delete F.t[id]; F.n.c = Math.min(F.n.c, 35); F.v = 2; }
+            if (F.v === 2) { for (const id of Object.keys(F.t)) if (promo(id)) delete F.t[id]; F.v = 3; }
             let left = process.env.GITHUB_EVENT_NAME === 'push' ? 5 : 60; // un ajout de carte doit rester rapide
             try {
               await prices(top.filter(x => F.c[x] && F.c[x].s !== today));
@@ -182,7 +183,7 @@ jobs:
                 }
                 F.n.c++;
                 if (F.e[ek]) {
-                  const q = code(id) === '30th' && +m.num >= 10 ? String(+m.num) : m.name.slice(0, 80);
+                  const q = promo(id) ? (String(m.num).match(/\d+$/) || [m.name])[0] : code(id) === '30th' && +m.num >= 10 ? String(+m.num) : m.name.slice(0, 80);
                   const l = (await api('/cards?' + new URLSearchParams({ game: 'pokemon', language: 'fr', edition_id: F.e[ek], q, page_size: 10 }))).items || []; seen(l.map(x => x.card_id));
                   hit = pick(l, m, id)[0];
                 } else {
