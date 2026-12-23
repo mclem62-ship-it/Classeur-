@@ -9,6 +9,7 @@ on:
     paths: ['data/cards.json']
 permissions:
   contents: write
+  issues: write
 concurrency:
   group: releve
 jobs:
@@ -20,6 +21,7 @@ jobs:
       - name: Relever les prix
         env:
           POKETRACE_KEY: ${{ secrets.POKETRACE_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           node --input-type=module <<'EOF'
           import fs from 'node:fs';
@@ -76,6 +78,32 @@ jobs:
               }
             } catch (e) { console.log('eBay', c.id, e.message); }
             await wait(150);
+          }
+          // Alertes : cartes souhaitées dont le prix baisse
+          const eur = n => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+          const clean = x => String(x).replace(/[^\p{L}\p{N} .'()-]/gu, '').slice(0, 80);
+          const since = new Date(Date.parse(today) - 30 * 864e5).toISOString().slice(0, 10), alerts = [];
+          for (const c of list) {
+            const w = c?.w, o = out.cards[c?.id + '|' + (c?.v || '')], t = o?.h?.[today]?.t;
+            if (!w || !t) continue;
+            const f = w.f > 0 ? w.f : 1, est = t * f, max = Math.max(...Object.entries(o.h).filter(([d, h]) => d >= since && h.t).map(([, h]) => h.t));
+            const why = w.p && est <= w.p ? `prix visé de ${eur(w.p)} atteint` : w.d && t <= max * (1 - w.d / 100) ? `baisse de ${Math.round((1 - t / max) * 100)} % en 30 jours` : '';
+            if (!why) { if (o.al && t > o.al.t * 1.05) delete o.al; continue; }
+            if (o.al && o.al.p === (w.p || 0) && t > o.al.t * 0.95) continue; // déjà signalée
+            alerts.push({ o, al: { t, p: w.p || 0 }, name: clean(w.n), line: `- **${clean(w.n)}** (${clean(w.e)}) : environ **${eur(est)}**, ${why}. ${w.fr ? 'Estimation pour la carte française.' : 'Cote toutes langues.'}` });
+          }
+          if (alerts.length) {
+            const [owner, repo] = process.env.GITHUB_REPOSITORY.split('/');
+            const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/issues`, {
+              method: 'POST', headers: { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN, Accept: 'application/vnd.github+json' },
+              body: JSON.stringify({
+                title: alerts.length === 1 ? `Prix en baisse : ${alerts[0].name}` : `Prix en baisse : ${alerts.length} cartes`,
+                assignees: [owner],
+                body: `@${owner}\n\n${alerts.map(a => a.line).join('\n')}\n\nVérifiez les offres en français sur Cardmarket avant d'acheter.\n\n[Ouvrir mon classeur](https://${owner.toLowerCase()}.github.io/${repo}/)`
+              })
+            });
+            if (r.ok) for (const a of alerts) a.o.al = a.al; else console.log('Alerte non envoyée : HTTP', r.status);
+            console.log(`${alerts.length} alerte(s)`);
           }
           console.log(`${ok} carte(s) relevée(s), ${ko} échec(s)`);
           fs.mkdirSync('data', { recursive: true });

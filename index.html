@@ -47,15 +47,17 @@ main.w{padding-top:22px;padding-bottom:90px}#bar{margin-bottom:8px}#tools{displa
 .c{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0;width:100%;background:none;font-weight:400}
 .im{width:100%;aspect-ratio:63/88;border-radius:4px;background:var(--panel);border:1px solid var(--line);object-fit:cover;display:grid;place-items:center;font-size:13px;color:var(--soft);overflow:hidden}
 .c b{display:block;line-height:1.25}.c .p{text-align:right;font-weight:700;font-size:18px}.c .p small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
-#empty{padding:26px 0;max-width:540px}#empty p{margin:8px 0 18px}
+#empty,#emptyW{padding:26px 0;max-width:540px}#empty p,#emptyW p{margin:8px 0 18px}
 #toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:560px;margin:auto;background:#1b1a16;color:#fff;border:1px solid #555;border-radius:12px;padding:12px 16px;z-index:9}#toast button{background:none;color:#fff;border-color:#888}
 </style>
 <main class="w">
- <div id="bar" class="row sp"><h2>Mes cartes</h2><div class="row"><button id="refresh">Actualiser</button><button class="main" id="openAdd">Ajouter</button></div></div>
+ <div class="row sg tabs" id="tabs" role="group" aria-label="Onglets"><button data-t="mine">Mes cartes</button><button data-t="wish">Mes envies<span id="wn"></span></button></div>
+ <div id="bar" class="row sp"><h2 id="tt">Mes cartes</h2><div class="row"><button id="refresh">Actualiser</button><button class="main" id="openAdd">Ajouter</button></div></div>
  <p class="soft" id="status" role="status"></p>
  <div class="row sg" id="mode" role="group" aria-label="Affichage des cartes"><button data-m="flat">À la suite</button><button data-m="set">Par collection</button></div>
  <div id="tools"><input id="find" type="search" placeholder="Filtrer mes cartes" aria-label="Filtrer mes cartes"><select id="sort" aria-label="Trier"><option value="val">Valeur</option><option value="chg">Évolution</option><option value="nom">Nom</option><option value="num">Numéro</option><option value="new">Ajout récent</option></select></div>
  <div id="list"></div>
+ <div id="emptyW" hidden><h2>Aucune envie pour le moment</h2><p>Ajoutez les cartes que vous aimeriez avoir. Vous suivrez leur prix ici, et vous serez prévenu quand il baisse.</p><button class="main" id="add3">Ajouter une envie</button></div>
  <div id="empty"><h2>Votre classeur est vide</h2><p>Cherchez une carte par son nom et son numéro. Son prix Cardmarket est relevé à l'ajout, puis une fois par jour quand vous ouvrez l'appli.</p><div class="row"><button class="main" id="add2">Ajouter ma première carte</button><button id="demoOn">Voir une démo</button></div></div>
 </main>
 <div id="toast" class="row sp" role="status" hidden><span></span><button hidden>Annuler</button></div>
@@ -77,16 +79,18 @@ dialog::backdrop{background:#0009}@media(max-width:600px){dialog{margin:auto 0 0
 section{display:grid;gap:10px}.box{background:var(--panel);border-radius:12px;padding:14px;display:grid;gap:10px}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}td button{min-height:44px;padding:4px 8px;border:0;background:none;color:var(--soft)}
 summary{cursor:pointer;min-height:44px;padding-top:10px}
+#dAdd.wsh .own1,#dAdd:not(.wsh) .wish1{display:none}.sg.tabs{max-width:none;margin:0 0 14px}.tabs button{font-size:17px;min-height:48px}#wn{display:inline-block;margin-left:6px}#wn:not(:empty){background:#d1450b;color:#fff;border-radius:20px;padding:0 9px;font-size:14px}.down{color:light-dark(#b03605,#ff9a66)!important;font-weight:700!important}#dest{margin:0;max-width:none}
 </style>
 <dialog id="dAdd" aria-labelledby="tAdd"><div class="in"><div class="dh"><h2 id="tAdd">Ajouter une carte</h2><button data-x>Fermer</button></div>
+ <div class="row sg" id="dest" role="group" aria-label="Ajouter à"><button type="button" data-w="">Ma collection</button><button type="button" data-w="1">Mes envies</button></div>
  <form class="q" id="fs"><label>Nom<input id="qn" placeholder="Dracaufeu" autocomplete="off"></label><label>Numéro<input id="qi" placeholder="4/102" autocomplete="off"></label><label style="grid-column:1/-1">Collection<input id="qs" type="search" placeholder="Écarlate et Violet, Évolutions…" autocomplete="off"></label><div id="sets" hidden></div><button class="main">Chercher</button></form>
  <p id="msg" class="soft" role="status"></p><div class="row" id="mb" hidden><button id="mOn" aria-pressed="false">Sélectionner plusieurs cartes</button><button id="mAll" hidden>Tout sélectionner</button></div><div id="res"></div>
  <form id="fm" class="box" hidden><b id="mN" role="status"></b><div class="f"><label>État de ces cartes<select id="mE"><option>Mint</option><option selected>Near Mint</option><option>Excellent</option><option>Good</option><option>Light Played</option><option>Played</option><option>Poor</option></select></label><label>Version<select id="mV"><option value="">Normale</option><option value="-holo">Holo / reverse</option></select></label></div><button class="main" id="mGo"></button></form>
  <form id="fa" hidden class="box"><h3 id="sel"></h3><div class="f">
   <label>Version<select id="aV"><option value="">Normale</option><option value="-holo">Holo / reverse</option></select></label>
   <label>État<select id="aE"><option>Mint</option><option selected>Near Mint</option><option>Excellent</option><option>Good</option><option>Light Played</option><option>Played</option><option>Poor</option></select></label>
-  <label>Quantité<input id="aQ" type="number" min="1" value="1" inputmode="numeric" required></label>
-  <label>Prix d'achat unitaire (€)<input id="aP" inputmode="decimal" placeholder="Facultatif"></label></div>
+  <label class="own1">Quantité<input id="aQ" type="number" min="1" value="1" inputmode="numeric" required></label>
+  <label class="own1">Prix d'achat unitaire (€)<input id="aP" inputmode="decimal" placeholder="Facultatif"></label><label class="wish1" style="grid-column:1/-1">M'alerter si le prix descend à (€)<input id="aT" inputmode="decimal" placeholder="Facultatif"></label></div>
   <button class="main">Enregistrer la carte</button></form></div></dialog>
 
 <dialog id="dCard" aria-label="Fiche de la carte"><div class="in" id="cardIn"></div></dialog>
@@ -173,7 +177,7 @@ async function pull(){if(demo||!ghOk()||!cards.length)return false;let j;try{j=a
 let pq=Promise.resolve();function push(gone){if(demo||!gh.tok||!ghOk())return Promise.resolve(null);return pq=pq.catch(()=>{}).then(()=>push1(gone).catch(e=>{if(e.status!==409)throw e;return new Promise(r=>setTimeout(r,2500)).then(()=>push1(gone))}))}
 async function push1(gone){const u='https://api.github.com/repos/'+gh.repo+'/contents/data/cards.json',H={Authorization:'Bearer '+gh.tok,Accept:'application/vnd.github+json'};let sha,old=[];
  try{const j=await get(u+'?t='+Date.now(),H);sha=j.sha;old=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\s/g,'')),c=>c.charCodeAt(0))))}catch(e){if(e.status!==404)throw e}
- const m=new Map(old.map(c=>[ck(c),c]));for(const g of[].concat(gone||[]))if(!cards.some(c=>ck(c)===g))m.delete(g);for(const c of cards)m.set(ck(c),{id:c.id,lang:c.lang,v:c.v||'',...(c.pt?{pt:c.pt}:{})});
+ const m=new Map(old.map(c=>[ck(c),c]));for(const g of[].concat(gone||[]))if(!cards.some(c=>ck(c)===g))m.delete(g);const now=new Map();for(const c of cards){const k=ck(c),o=now.get(k)||{id:c.id,lang:c.lang,v:c.v||''};if(c.pt)o.pt=c.pt;if(c.wish)o.w={n:c.name+' '+c.num,f:Math.round(fac(c).f*1e4)/1e4,e:c.etat,fr:!!c.obs,...(c.tp?{p:c.tp}:{}),...(c.dp?{d:c.dp}:{})};now.set(k,o)}for(const[k,o]of now)m.set(k,o);
  const t=JSON.stringify([...m.values()],null,1);if(sha&&t===JSON.stringify(old,null,1))return true;
  const r=await fetch(u,{method:'PUT',headers:H,body:JSON.stringify({message:'Liste des cartes suivies',content:btoa(Array.from(new TextEncoder().encode(t),b=>String.fromCharCode(b)).join('')),...(sha?{sha}:{})})});if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return true}
 const ghErr=e=>e.status===401?'Jeton GitHub refusé ou expiré.':e.status===403||e.status===404?"Accès refusé : vérifiez le nom du dépôt et le droit « Contents : read and write » du jeton.":e.status===409?'Conflit de synchronisation. Réessayez.':'GitHub injoignable. Réessayez plus tard.';
@@ -210,35 +214,37 @@ function chart(svg,S,o={}){const W=svg.clientWidth,H=+svg.getAttribute('height')
 
 /* ---------- vues ---------- */
 const img=c=>c.img?`<img class="im" loading="lazy" alt="" src="${esc(c.img)}/low.webp">`:`<span class="im">${esc(c.num)}</span>`;
-function pf(){const ds=[...new Set(cards.flatMap(days))].sort(),l={};return ds.map(d=>{let s=0;cards.forEach((c,i)=>{const v=c.hist[d]?.t;if(v!=null)l[i]=v;s+=(l[i]||0)*c.qty*fac(c).f});return{x:ts(d),y:s}})}
+function pf(){const cards=pool();const ds=[...new Set(cards.flatMap(days))].sort(),l={};return ds.map(d=>{let s=0;cards.forEach((c,i)=>{const v=c.hist[d]?.t;if(v!=null)l[i]=v;s+=(l[i]||0)*c.qty*fac(c).f});return{x:ts(d),y:s}})}
 function top_(){$('pf').setAttribute('height',innerWidth<600?150:190);chart($('pf'),[{n:'Valeur',c:'#1b1a16',p:cut(pf())}],{bg:'#ffd12e'})}
-let mode='flat',shut=new Set(),askSets=false;try{const o=JSON.parse(localStorage.getItem('classeur.vue')||'{}');if(o.mode==='set')mode='set';shut=new Set(o.shut||[])}catch{}
-const keepView=()=>{if(!demo)try{localStorage.setItem('classeur.vue',JSON.stringify({mode,shut:[...shut]}))}catch{}},sid=c=>c.id.includes('-')?c.id.slice(0,c.id.lastIndexOf('-')):c.set;
+let modeS='flat',shut=new Set(),askSets=false;try{const o=JSON.parse(localStorage.getItem('classeur.vue')||'{}');if(o.mode==='set')modeS='set';shut=new Set(o.shut||[])}catch{}
+let tab='mine',dest=false;const pool=()=>cards.filter(c=>!!c.wish===(tab==='wish')),mine=()=>cards.filter(c=>!c.wish);
+function low(c){const l=last(c);if(!c.wish||!l)return'';if(c.tp&&est(c)<=c.tp)return'Prix visé atteint';if(c.dp){const m=Math.max(...pts(c,'t').filter(p=>p.x>=ts(day())-30*D).map(p=>p.y),0),p=pct(m,l.t);if(p<=-c.dp)return sp(p)+' en 30 jours'}return''}
+const keepView=()=>{if(!demo)try{localStorage.setItem('classeur.vue',JSON.stringify({mode:modeS,shut:[...shut]}))}catch{}},sid=c=>c.id.includes('-')?c.id.slice(0,c.id.lastIndexOf('-')):c.set;
 const missOn=new Set(),setCache={},missErr=new Set();
-function missing(g,f){if(!g.t)return'';const all=setCache[g.k],own=new Set(cards.map(c=>c.id));let m=all?all.filter(c=>!own.has(c.id)):null;const n=m?m.length:Math.max(0,g.t-g.u);
+function missing(g,f){if(!g.t)return'';const all=setCache[g.k],own=new Set(mine().map(c=>c.id));let m=all?all.filter(c=>!own.has(c.id)):null;const n=m?m.length:Math.max(0,g.t-g.u);
  if(!n)return'<p class="done">Collection complète</p>';const on=missOn.has(g.k),k=esc(g.k);
  let h=`<button class="mt" data-miss="${k}" aria-expanded="${on}">${on?'Masquer les cartes manquantes':n>1?`Voir les ${n} cartes manquantes`:'Voir la carte manquante'}</button>`;
  if(!on)return h;if(!m)return h+`<p class="soft mw" role="status">${missErr.has(g.k)?'Liste indisponible pour le moment. Réessayez plus tard.':'Chargement…'}</p>`;if(f)m=m.filter(c=>norm(c.name+' '+c.localId).includes(norm(f)));
  return h+(m.length?`<p class="soft mw">Il vous en manque ${n}. Touchez une carte pour l'ajouter.</p><div class="mg">${m.map(c=>`<button data-add="${esc(c.id)}" data-in="${k}">${img({img:c.image,num:c.localId})}<b>${esc(c.name)}</b>n° ${esc(c.localId)}</button>`).join('')}</div>`:'<p class="soft mw">Aucune carte manquante ne correspond au filtre.</p>')}
 async function toggleMiss(k){if(missOn.delete(k))return render();missOn.add(k);missErr.delete(k);render();if(setCache[k])return;
  try{setCache[k]=(await get(API+'fr/sets/'+encodeURIComponent(k))).cards||[];if(!setCache[k].length){delete setCache[k];missErr.add(k)}}catch{missErr.add(k)}render()}
-async function addFrom(k,id){const c=setCache[k]?.find(c=>c.id===id),x=sets?.find(x=>x.id===k);if(!c||!x)return;clearAdd();setSel=x;setCards=setCache[k];$('qs').value=x.name;$('qi').value=c.localId;$('fs').classList.add('on');$('dAdd').showModal();await search();const i=shown.findIndex(c=>c.id===id);if(i>=0)$('res').querySelector(`[data-i="${i}"]`)?.click()}
-function groups(l,s){if(!sets&&!demo&&!askSets){askSets=true;loadSets().then(render).catch(()=>{})}
+async function addFrom(k,id){const c=setCache[k]?.find(c=>c.id===id),x=sets?.find(x=>x.id===k);if(!c||!x)return;clearAdd();setSel=x;setCards=setCache[k];$('qs').value=x.name;$('qi').value=c.localId;$('fs').classList.add('on');setDest(false);$('dAdd').showModal();await search();const i=shown.findIndex(c=>c.id===id);if(i>=0)$('res').querySelector(`[data-i="${i}"]`)?.click()}
+function groups(l,s){const cards=mine();if(!sets&&!demo&&!askSets){askSets=true;loadSets().then(render).catch(()=>{})}
  const m=new Map();for(const c of l){const k=sid(c);if(!m.has(k))m.set(k,{k,n:c.set,l:[]});m.get(k).l.push(c)}
  const all={};for(const c of cards)(all[sid(c)]??=[]).push(c);const gs=[...m.values()];
  for(const g of gs){const a=all[g.k];g.u=new Set(a.map(c=>c.id)).size;g.q=a.reduce((t,c)=>t+c.qty,0);g.v=a.reduce((t,c)=>t+(est(c)||0)*c.qty,0);g.t=demo?0:+sets?.find(x=>x.id===g.k)?.cardCount?.total||0;g.d=Math.max(...a.map(c=>c.uid))}
  return gs.sort((a,b)=>s==='nom'?a.n.localeCompare(b.n,'fr'):s==='new'?b.d-a.d:b.v-a.v)}
-function render(){const has=cards.length>0;$('demoBar').hidden=!demo;$('empty').hidden=has;$('tools').hidden=$('topChart').hidden=$('refresh').hidden=!has;$('bar').hidden=!has;
+function render(){const all=cards;{const cards=pool(),W=tab==='wish',mode=W?'flat':modeS,has=cards.length>0,nb=all.filter(low).length;$('demoBar').hidden=!demo;$('empty').hidden=has||W;$('emptyW').hidden=has||!W;$('tt').textContent=W?'Mes envies':'Mes cartes';$('openAdd').textContent=W?'Ajouter une envie':'Ajouter';$('wn').textContent=nb||'';$('wn').title=nb?nb+' en baisse':'';document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));$('tools').hidden=$('topChart').hidden=$('refresh').hidden=!has;$('bar').hidden=!has;
  const tot=cards.reduce((s,c)=>s+(est(c)||0)*c.qty,0);$('total').textContent=eur(tot);
  const b=cards.filter(c=>c.buy!=null&&last(c)),cost=b.reduce((s,c)=>s+c.buy*c.qty,0),now=b.reduce((s,c)=>s+est(c)*c.qty,0),n=cards.reduce((s,c)=>s+c.qty,0);
- $('gain').textContent=!has?'Suivez la valeur de votre collection':`${n} carte${n>1?'s':''}`+(demo?'':` · prix français noté pour ${cards.filter(c=>c.obs).length} fiche${cards.filter(c=>c.obs).length>1?'s':''} sur ${cards.length}`)+(cost?` · ${now>=cost?'+':'−'}${eur(Math.abs(now-cost))} par rapport à vos achats`:'');
+ $('gain').textContent=W?(has?(n>1?`Prix estimé de vos ${n} envies`:'Prix estimé de votre envie')+(nb?` · ${nb} en baisse`:''):'Suivez le prix des cartes que vous voulez'):!has?'Suivez la valeur de votre collection':`${n} carte${n>1?'s':''}`+(demo?'':` · prix français noté pour ${cards.filter(c=>c.obs).length} fiche${cards.filter(c=>c.obs).length>1?'s':''} sur ${cards.length}`)+(cost?` · ${now>=cost?'+':'−'}${eur(Math.abs(now-cost))} par rapport à vos achats`:'');
  $('ranges').innerHTML=[[7,'7 j'],[30,'30 j'],[365,'1 an'],[0,'Tout']].map(([v,t])=>`<button data-r="${v}" aria-pressed="${v===range}">${t}</button>`).join('');
  const f=$('find').value.trim().toLowerCase(),s=$('sort').value,k={val:c=>-(est(c)||0)*c.qty,chg:c=>-(chg(c)??-1e9),new:c=>-c.uid}[s];
  const l=cards.filter(c=>(c.name+' '+c.set+' '+c.num).toLowerCase().includes(f)).sort(k?(a,b)=>k(a)-k(b):s==='num'?(a,b)=>(mode==='set'?0:a.set.localeCompare(b.set,'fr'))||a.num.localeCompare(b.num,'fr',{numeric:true}):(a,b)=>a.name.localeCompare(b.name,'fr'));
- const row=c=>`<button class="c" data-u="${+c.uid}">${img(c)}<span><b>${esc(c.name)}</b><span class="soft">${mode==='set'?'':esc(c.set)+' · '}n° ${esc(c.num)} · ${esc(c.etat)}${c.qty>1?' · ×'+ +c.qty:''}</span></span><span class="p">${eur(est(c))}<small>${c.none&&!last(c)?'pas de cote':sp(chg(c))}</small><small>${c.obs?'français':last(c)?'toutes langues':''}</small></span></button>`;
- $('mode').hidden=!has;document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));$('list').classList.toggle('by',mode==='set');
+ const row=c=>`<button class="c" data-u="${+c.uid}">${img(c)}<span><b>${esc(c.name)}</b><span class="soft">${mode==='set'?'':esc(c.set)+' · '}n° ${esc(c.num)} · ${esc(c.etat)}${c.qty>1?' · ×'+ +c.qty:''}</span></span><span class="p">${eur(est(c))}<small>${c.none&&!last(c)?'pas de cote':sp(chg(c))}</small>${low(c)?`<small class="down">${low(c)}</small>`:''}<small>${c.obs?'français':last(c)?'toutes langues':''}</small></span></button>`;
+ $('mode').hidden=!has||W;document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));$('list').classList.toggle('by',mode==='set');
  $('list').innerHTML=(mode==='set'?groups(l,s).map(g=>`<details class="g" data-g="${esc(g.k)}"${f||!shut.has(g.k)?' open':''}><summary><span>${esc(g.n)}</span><span>${eur(g.v)}</span><small>${g.t?`${g.u} carte${g.u>1?'s':''} différente${g.u>1?'s':''} sur ${g.t}`:`${g.u} carte${g.u>1?'s':''} différente${g.u>1?'s':''}`}${g.q>g.u?` · ${g.q} en tout`:''}</small>${g.t?`<span class="bar"><i style="width:${Math.min(100,g.u/g.t*100)}%"></i></span>`:''}</summary><div class="gl">${g.l.map(row).join('')}</div>${missing(g,f)}</details>`).join(''):l.map(row).join(''))||(has?'<p class="soft">Aucune carte ne correspond au filtre.</p>':'');
- status();if(has)top_()}
+ status();if(has)top_()}}
 const E=c=>encodeURIComponent([c.name,c.num,c.set].join(' '));
 const opened=new Set();$('cardIn').addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k)e.target.open?opened.add(k):opened.delete(k)},true);
 function view(c){if(cur!==c)opened.clear();const keep=cur===c&&$('dCard').open?$('dCard').scrollTop:0;cur=c;const l=last(c),first=days(c)[0];
@@ -246,6 +252,7 @@ function view(c){if(cur!==c)opened.clear();const keep=cur===c&&$('dCard').open?$
  <div class="top">${img(c)}<div><p class="big">${eur(est(c))}</p><p class="soft">${l?(c.obs?`Carte française en ${esc(c.etat)}, ${esc(fac(c).s)}`:`Toutes langues, en ${esc(c.etat)}. Notez un prix français plus bas.`):''}</p><p class="soft">Cote Cardmarket toutes langues : ${eur(l?.t)}${c.sub?" (autre version : la vôtre n'est pas cotée)":''}</p>${c.buy!=null&&l?`<p>Achetée ${eur(c.buy)} · ${sp(pct(c.buy,est(c)))||'–'}</p>`:''}</div></div>
  ${l?`<div class="st">${[['l','Prix mini'],['a1','Moy. 1 j'],['a7','Moy. 7 j'],['a30','Moy. 30 j']].map(([k,t])=>`<div><b>${eur(l[k])}</b><span class="soft">${t}</span></div>`).join('')}</div>`:'<p>Aucune cote Cardmarket pour cette carte pour le moment.</p>'}
  <section><h3>Évolution du prix</h3><div class="lg"><span><i style="background:var(--cm)"></i>Cardmarket, toutes langues</span>${l&&fac(c).f!==1?'<span><i style="background:var(--ink)"></i>'+(c.obs?'Votre carte française':'Votre état')+', estimation</span>':''}${(c.fr||[]).length?'<span><i class="d" style="background:var(--ink)"></i>Prix français notés</span>':''}<span><i style="border-top:2px dashed var(--soft);height:0"></i>Moyennes 30 j et 7 j</span>${pts(c,'e').length?'<span><i style="background:var(--eb)"></i>eBay, moyenne US</span>':''}${c.sales.length?'<span><i class="d" style="background:var(--eb)"></i>Ventes eBay notées</span>':''}</div><svg class="ch" id="cc" height="230" role="img" aria-label="Évolution du prix de la carte"></svg></section>
+ ${c.wish?`<section class="box"><h3>Alerte de prix</h3>${low(c)?`<p class="down">${low(c)}</p>`:''}<form id="fl" class="f"><label>Prix visé (€)<input id="lT" inputmode="decimal" placeholder="Facultatif" value="${c.tp??''}"></label><label>Ou baisse en 30 j<select id="lD">${[0,5,10,15,20,30].map(v=>`<option value="${v}"${v===(c.dp||0)?' selected':''}>${v?v+' %':'Non'}</option>`).join('')}</select></label><button style="grid-column:1/-1">Enregistrer l'alerte</button></form><p class="soft">${demo?'':gh.tok?'Le robot vérifie chaque matin et vous prévient par GitHub.':"Sans jeton GitHub dans Réglages, l'alerte s'affiche seulement dans l'appli."}</p></section>`:''}
  ${l?`<section class="box"><h3>Prix de la carte française</h3><p class="soft">Ouvrez les offres Cardmarket, vérifiez que le filtre est sur « Français » et ${esc(c.etat)}, puis notez le prix habituel.</p>
  <a href="${esc(cmUrl(c))}" target="_blank" rel="noopener">${c.url||c.cm?'Voir cette carte en français sur Cardmarket':'Chercher la carte sur Cardmarket'}</a>
  <form id="fo" class="f"><label>Prix français (€)<input id="oP" inputmode="decimal" required></label><button style="align-self:end">Utiliser ce prix</button></form>
@@ -258,7 +265,7 @@ function view(c){if(cur!==c)opened.clear();const keep=cur===c&&$('dCard').open?$
  <form id="fv" class="f"><label>Date<input id="sD" type="date" required value="${day()}" max="${day()}"></label><label>Prix vendu (€)<input id="sP" inputmode="decimal" required></label><button style="grid-column:1/-1">Ajouter cette vente au graphique</button></form>
  ${c.sales.length?`<table>${c.sales.map((s,i)=>`<tr><td>${fd(ts(s.d),1)}</td><td>${eur(s.p)}</td><td><button data-ds="${i}">Retirer</button></td></tr>`).join('')}</table>`:''}
  ${demo?'':apiKey?`<button id="link">${c.pt?'Changer la carte reliée à eBay':'Relier au relevé eBay automatique'}</button><div id="cand" class="row"></div>`:'<p class="soft">Pour un relevé automatique, ajoutez une clé dans Réglages.</p>'}</div></details></section>
- <section><details data-k="moi"><summary>Mon exemplaire : ${esc(c.etat)}, ×${+c.qty}</summary><form id="fe" class="f"><label style="grid-column:1/-1">État<select id="eE">${ET.map(e=>`<option${e===c.etat?' selected':''}>${e}</option>`).join('')}</select></label><label>Quantité<input id="eQ" type="number" min="1" required value="${+c.qty}"></label><label>Prix d'achat (€)<input id="eP" inputmode="decimal" value="${c.buy??''}"></label><button style="grid-column:1/-1">Enregistrer</button></form></details></section>
+ ${c.wish?'<button class="main" id="got">Je l\'ai ! Mettre dans ma collection</button>':''}<section><details data-k="moi"><summary>${c.wish?`État souhaité : ${esc(c.etat)}`:`Mon exemplaire : ${esc(c.etat)}, ×${+c.qty}`}</summary><form id="fe" class="f"><label style="grid-column:1/-1">État<select id="eE">${ET.map(e=>`<option${e===c.etat?' selected':''}>${e}</option>`).join('')}</select></label>${c.wish?'':`<label>Quantité<input id="eQ" type="number" min="1" required value="${+c.qty}"></label><label>Prix d'achat (€)<input id="eP" inputmode="decimal" value="${c.buy??''}"></label>`}<button style="grid-column:1/-1">Enregistrer</button></form></details></section>
  <details data-k="rel"><summary>Tous les relevés</summary><table><tr><th>Date</th><th>Cardmarket</th><th>eBay</th></tr>${days(c).reverse().map(d=>`<tr><td>${fd(ts(d),1)}</td><td>${eur(c.hist[d].t)}</td><td>${eur(c.hist[d].e)}</td></tr>`).join('')}</table></details>
  <button id="del">Supprimer cette carte</button>`;
  document.querySelectorAll('#cardIn [data-k]').forEach(d=>d.open=opened.has(d.dataset.k));if(!$('dCard').open)$('dCard').showModal();$('dCard').scrollTop=keep;cchart()}
@@ -273,10 +280,12 @@ document.addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x)
 document.querySelectorAll('dialog').forEach(d=>{d.addEventListener('click',e=>{if(e.target===d)d.close()});d.addEventListener('close',()=>{if(d.contains($('toast')))document.body.append($('toast'))})});
 $('ranges').onclick=e=>{const b=e.target.closest('[data-r]');if(b){range=+b.dataset.r;render()}};
 $('find').oninput=$('sort').onchange=render;$('refresh').onclick=()=>refresh(true);
-$('mode').onclick=e=>{const b=e.target.closest('[data-m]');if(b){mode=b.dataset.m;keepView();render()}};
+$('mode').onclick=e=>{const b=e.target.closest('[data-m]');if(b){modeS=b.dataset.m;keepView();render()}};
 $('list').onclick=e=>{const mb=e.target.closest('[data-miss]');if(mb)return toggleMiss(mb.dataset.miss);const ab=e.target.closest('[data-add]');if(ab)return addFrom(ab.dataset.in,ab.dataset.add);const h=e.target.closest('summary');if(h){const d=h.parentElement;if(!$('find').value.trim()){d.open?shut.add(d.dataset.g):shut.delete(d.dataset.g);keepView()}return}
  const b=e.target.closest('[data-u]');if(b)view(cards.find(c=>c.uid===+b.dataset.u))};
-$('openAdd').onclick=$('add2').onclick=()=>{if(demo)return toast('Quittez la démo pour ajouter vos cartes.');if(shown.length)drawRes();$('dAdd').showModal()};
+const setDest=v=>{dest=v;$('dAdd').classList.toggle('wsh',v);$('tAdd').textContent=v?'Ajouter une envie':'Ajouter une carte';document.querySelectorAll('#dest button').forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.w===v))};
+$('dest').onclick=e=>{const b=e.target.closest('[data-w]');if(b)setDest(!!b.dataset.w)};$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b&&tab!==b.dataset.t){tab=b.dataset.t;$('find').value='';render()}};
+$('openAdd').onclick=$('add2').onclick=$('add3').onclick=()=>{setDest(tab==='wish');if(demo)return toast('Quittez la démo pour ajouter vos cartes.');if(shown.length)drawRes();$('dAdd').showModal()};
 const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),n0=x=>String(x).trim().replace(/^0+(?=.)/,'').toLowerCase();
 let setSel=null,setCards=null,seq=0;
 async function loadSets(){if(!sets){sets=(await get(API+'fr/sets')).filter(x=>!/^[A-Z]/.test(x.id)).reverse();setNames=Object.fromEntries(sets.map(x=>[x.id,x.name]))}return sets}
@@ -287,8 +296,8 @@ async function pickSet(x){setSel=x;setCards=null;$('qs').value=x.name;$('sets').
 let multi=false,shown=[];const picks=new Map();
 function showCards(r,lang,m){const sn=c=>setSel?.name||setNames?.[c.id.slice(0,c.id.lastIndexOf('-'))]||c.id;$('msg').textContent=m;
  shown=r.map(c=>({id:c.id,lang,name:c.name,num:String(c.localId),set:sn(c),img:c.image||''}));drawRes()}
-function drawRes(){const own={};for(const c of cards)own[c.id]=(own[c.id]||0)+c.qty;$('mb').hidden=shown.length<2&&!multi;
- $('res').innerHTML=shown.map((c,i)=>`<button type="button" data-i="${i}"${multi?` aria-pressed="${picks.has(c.id)}"`:''}>${img(c)}<b>${esc(c.name)}</b>${esc(c.set)} · ${esc(c.num)}${own[c.id]?`<br><span class="own">Déjà ×${+own[c.id]}</span>`:''}</button>`).join('');mBar()}
+function drawRes(){const own={},want=new Set(cards.filter(c=>c.wish).map(c=>c.id));for(const c of mine())own[c.id]=(own[c.id]||0)+c.qty;$('mb').hidden=shown.length<2&&!multi;
+ $('res').innerHTML=shown.map((c,i)=>`<button type="button" data-i="${i}"${multi?` aria-pressed="${picks.has(c.id)}"`:''}>${img(c)}<b>${esc(c.name)}</b>${esc(c.set)} · ${esc(c.num)}${own[c.id]?`<br><span class="own">Déjà ×${+own[c.id]}</span>`:''}${want.has(c.id)?'<br><span class="own">Dans vos envies</span>':''}</button>`).join('');mBar()}
 function mBar(){const n=picks.size,left=shown.some(c=>!picks.has(c.id));$('mOn').textContent=multi?'Annuler':'Sélectionner plusieurs cartes';$('mOn').setAttribute('aria-pressed',multi);$('mAll').hidden=!multi||!shown.length;$('mAll').textContent=left?`Tout sélectionner (${shown.length})`:'Tout désélectionner';
  $('fm').hidden=!multi||!n;$('mN').textContent=n+' carte'+(n>1?'s':'')+' sélectionnée'+(n>1?'s':'');$('mGo').textContent=n>1?`Ajouter ces ${n} cartes`:'Ajouter cette carte'}
 function mOff(){multi=false;picks.clear();$('fm').hidden=true}
@@ -297,10 +306,10 @@ $('mAll').onclick=()=>{const left=shown.some(c=>!picks.has(c.id));for(const c of
 $('res').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const c=shown[b.dataset.i];
  if(multi){picks.has(c.id)?picks.delete(c.id):picks.set(c.id,c);b.setAttribute('aria-pressed',picks.has(c.id));return mBar()}
  pick=c;$('sel').textContent=`${c.name} · ${c.set} · n° ${c.num}`;$('fa').hidden=false;$('fa').scrollIntoView({block:'end'})};
-$('fm').onsubmit=async e=>{e.preventDefault();const v=$('mV').value,etat=$('mE').value,t=Date.now(),neu=[],plus=[];if(!picks.size)return;
- for(const p of picks.values()){const o=cards.find(c=>c.id===p.id&&(c.v||'')===v&&c.etat===etat);if(o){o.qty++;plus.push(o)}else{const c={uid:t+neu.length,...p,v,etat,qty:1,buy:null,hist:{},sales:[]};neu.push(c)}}
+$('fm').onsubmit=async e=>{e.preventDefault();const v=$('mV').value,etat=$('mE').value,t=Date.now(),neu=[],plus=[];let dup=0;if(!picks.size)return;tab=dest?'wish':'mine';
+ for(const p of picks.values()){const o=cards.find(c=>!!c.wish===dest&&c.id===p.id&&(c.v||'')===v&&c.etat===etat);if(o&&dest)dup++;else if(o){o.qty++;plus.push(o)}else{const c={uid:t+neu.length,...p,v,etat,qty:1,buy:null,hist:{},sales:[],...(dest?{wish:true,dp:10,tp:null}:{})};neu.push(c)}}
  cards.push(...neu);save();$('dAdd').close();clearAdd();render();navigator.storage?.persist?.().catch(()=>{});
- toast([neu.length?`${neu.length} carte${neu.length>1?'s ajoutées':' ajoutée'}`:'',plus.length?`${plus.length} déjà présente${plus.length>1?'s':''} : quantité +1`:''].filter(Boolean).join(', ')+'.',()=>{cards=cards.filter(c=>!neu.includes(c));for(const o of plus)o.qty--;save();render();pushT(neu.map(ck))});
+ toast([neu.length?`${neu.length} carte${neu.length>1?'s ajoutées':' ajoutée'}`:'',plus.length?`${plus.length} déjà présente${plus.length>1?'s':''} : quantité +1`:'',dup?`${dup} déjà dans vos envies`:''].filter(Boolean).join(', ')+'.',()=>{cards=cards.filter(c=>!neu.includes(c));for(const o of plus)o.qty--;save();render();pushT(neu.map(ck))});
  pushT();await refresh()};
 function clearAdd(){mOff();$('fa').reset();$('fa').hidden=true;$('res').innerHTML='';shown=[];$('mb').hidden=true;$('msg').textContent='';$('fs').reset();setSel=setCards=null;$('fs').classList.remove('on');$('sets').hidden=true}
 async function search(){const my=++seq,q=$('qn').value.trim(),n=n0($('qi').value.split('/')[0]),pl=t=>t+' carte'+(t>1?'s':'');$('fa').hidden=true;$('res').innerHTML='';shown=[];$('mb').hidden=!multi;
@@ -316,15 +325,18 @@ $('fs').onsubmit=e=>{e.preventDefault();document.activeElement?.blur();search()}
 $('qs').onfocus=()=>{if(!setSel)showSets()};$('qs').oninput=()=>{setSel=setCards=null;$('fs').classList.remove('on');seq++;$('res').innerHTML='';shown=[];mBar();$('mb').hidden=!multi;$('fa').hidden=true;$('msg').textContent='';showSets()};
 $('sets').onclick=e=>{const b=e.target.closest('[data-s]');if(b)pickSet(sets.find(x=>x.id===b.dataset.s))};
 let lt;$('qn').oninput=$('qi').oninput=()=>{if(setCards){clearTimeout(lt);lt=setTimeout(search,250)}};
-$('fa').onsubmit=async e=>{e.preventDefault();const c={uid:Date.now(),...pick,v:$('aV').value,etat:$('aE').value,qty:Math.max(1,parseInt($('aQ').value)||1),buy:$('aP').value.trim()?num($('aP').value):null,hist:{},sales:[]};
+$('fa').onsubmit=async e=>{e.preventDefault();const c={uid:Date.now(),...pick,v:$('aV').value,etat:$('aE').value,qty:Math.max(1,parseInt($('aQ').value)||1),buy:$('aP').value.trim()?num($('aP').value):null,hist:{},sales:[],...(dest?{wish:true,qty:1,buy:null,dp:10,tp:$('aT').value.trim()?num($('aT').value):null}:{})};tab=dest?'wish':'mine';
  cards.push(c);save();$('dAdd').close();clearAdd();navigator.storage?.persist?.().catch(()=>{});render();
  try{await upd(c);save();render();toast(c.none?'Carte ajoutée. Aucune cote Cardmarket pour le moment.':`${c.name} ajoutée : ${eur(last(c).t)}`)}catch{toast('Carte ajoutée. Son prix sera relevé au prochain essai.')}pushT()};
 $('cardIn').addEventListener('submit',e=>{e.preventDefault();const c=cur;if(e.target.id==='fv'){const p=num($('sP').value),d=$('sD').value;if(!p||!d)return toast('Indiquez un prix valide, par exemple 12,50.');c.sales.push({d,p});c.sales.sort((a,b)=>b.d.localeCompare(a.d))}
  else if(e.target.id==='fo'){const p=num($('oP').value),t=last(c)?.t;if(!p||!t)return toast('Indiquez un prix valide, par exemple 12,50.');c.fr=[{e:c.etat,p,t,d:day()},...(c.fr||[]).filter(x=>x.d!==day())];ref(c);toast('Prix français enregistré. Il sert maintenant de référence.')}
  else if(e.target.id==='fu'){const v=$('uL').value.trim();if(v){let ok=false;try{const u=new URL(v);ok=u.protocol==='https:'&&/(^|\.)cardmarket\.com$/.test(u.hostname)&&/\/Products\/Singles\/[^/]+\/[^/]+/.test(u.pathname)}catch{}if(!ok)return toast("Ce n'est pas la page d'une carte. Ouvrez la carte sur Cardmarket, puis copiez son adresse.");c.url=v;toast('Lien enregistré.')}else delete c.url}
- else{c.etat=$('eE').value;c.qty=Math.max(1,parseInt($('eQ').value)||1);c.buy=$('eP').value.trim()?num($('eP').value):null;toast('Modifications enregistrées.')}save();view(c);render()});
+ else if(e.target.id==='fl'){const v=$('lT').value.trim(),p=v?num(v):null;if(v&&!p)return toast('Indiquez un prix valide, par exemple 12,50.');c.tp=p;c.dp=+$('lD').value;toast(p||c.dp?'Alerte enregistrée.':'Alerte désactivée.')}
+ else if(c.wish){c.etat=$('eE').value;toast('Modifications enregistrées.')}
+ else{c.etat=$('eE').value;c.qty=Math.max(1,parseInt($('eQ').value)||1);c.buy=$('eP').value.trim()?num($('eP').value):null;toast('Modifications enregistrées.')}save();view(c);render();if(c.wish&&!demo)pushT()});
 $('cardIn').addEventListener('click',async e=>{const c=cur,b=e.target.closest('button');if(!b)return;
  if(b.dataset.ds){const s=c.sales.splice(+b.dataset.ds,1)[0];save();view(c);toast('Vente retirée.',()=>{c.sales.push(s);c.sales.sort((a,b)=>b.d.localeCompare(a.d));save();if(cur===c&&$('dCard').open)view(c)})}
+ if(b.id==='got'){delete c.wish;const o={tp:c.tp,dp:c.dp};delete c.tp;delete c.dp;c.qty=1;save();$('dCard').close();tab='mine';render();if(!demo)pushT();toast(c.name+' est dans votre collection !',()=>{c.wish=true;Object.assign(c,o);save();render();if(!demo)pushT()})}
  if(b.dataset.dfr){const x=c.fr.splice(+b.dataset.dfr,1)[0];ref(c);save();view(c);render();toast('Prix français retiré.',()=>{c.fr.push(x);c.fr.sort((a,b)=>b.d.localeCompare(a.d));ref(c);save();render();if(cur===c&&$('dCard').open)view(c)})}
  if(b.id==='del'){const i=cards.indexOf(c);cards.splice(i,1);save();$('dCard').close();render();if(!demo)pushT(ck(c));toast(c.name+' supprimée.',()=>{cards.splice(i,0,c);save();render();if(!demo)pushT()})}
  if(b.id==='link'){const box=$('cand');box.textContent='Recherche…';try{let n=c.name;try{n=(await get(API+'en/cards/'+encodeURIComponent(c.id))).name||n}catch{}
@@ -345,10 +357,10 @@ $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
 let real=[];function quit(){demo=false;cards=real;render()}$('demoOff').onclick=quit;
 $('demoOn').onclick=()=>{real=cards;demo=true;let z=7;const rnd=()=>(z=z*16807%2147483647)/2147483647,t0=ts(day());
  cards=[['Dracoline','Aube dorée','12',84,.004,60],['Marmousson','Récifs','45',6.5,-.002,8],['Voltaquin','Aube dorée','88',31,.006,18],['Sylvombre','Forêt noire','3',142,-.001,120]].map(([name,set,num,p,m,buy],i)=>{const hist={};for(let d=90;d>=0;d--){p*=1+m+(rnd()-.5)*.04;const r=x=>Math.round(x*100)/100,x=new Date(t0);x.setDate(x.getDate()-d);hist[day(x)]={t:r(p),l:r(p*.7),a1:r(p*.98),a7:r(p*.97),a30:r(p*.94),e:r(p*(1.1+(rnd()-.5)*.05))}}
- return{uid:i+1,id:'x',name,set,num,img:'',etat:['Near Mint','Excellent','Near Mint','Good'][i],qty:i===1?3:1,buy,hist,sales:[4,19,41].map(n=>{const x=new Date(t0);x.setDate(x.getDate()-n);return{d:day(x),p:Math.round(hist[day(x)].t*(1.05+rnd()*.15)*100)/100}})}});render()};
-const ro=new ResizeObserver(()=>{if(cards.length)top_();if($('dCard').open)cchart()});ro.observe(document.body);
+ return{uid:i+1,id:'x',name,set,num,img:'',etat:['Near Mint','Excellent','Near Mint','Good'][i],qty:i===1?3:1,buy,hist,sales:[4,19,41].map(n=>{const x=new Date(t0);x.setDate(x.getDate()-n);return{d:day(x),p:Math.round(hist[day(x)].t*(1.05+rnd()*.15)*100)/100}})}});Object.assign(cards[3],{wish:true,qty:1,buy:null,dp:5,tp:90,sales:[]});tab='mine';render()};
+const ro=new ResizeObserver(()=>{if(pool().length)top_();if($('dCard').open)cchart()});ro.observe(document.body);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)boot()});
-const VER='10';$('ver').textContent='Version '+VER;
+const VER='11';$('ver').textContent='Version '+VER;
 async function fresh(){if(!location.protocol.startsWith('http'))return;try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=t.match(/const VER='(\d+)'/)?.[1];if(v&&+v>+VER){$('newBar').hidden=false;$('newGo').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch{}}
 let bl=0;async function boot(){if(Date.now()-bl<6e4)return;bl=Date.now();fresh();await pull();refresh()}
 render();boot();
