@@ -104,20 +104,46 @@ jobs:
             const api = async (path, body) => {
               for (let i = 0; ; i++) {
                 const q = await fetch('https://api.valotcg.com/data/v1' + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + vk, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(20000) });
+                if (F.q) F.q.c += +(q.headers.get('x-credits-used') ?? 1) || 0;
                 if (q.ok) return q.json();
                 const after = +q.headers.get('retry-after') || 0;
                 if ([429, 503].includes(q.status) && after > 0 && after <= 60 && i < 3) { await wait(after * 1000 + 500); continue; }
-                const e = await q.json().catch(() => ({}));
-                throw Object.assign(new Error('Valo HTTP ' + q.status + ' ' + (e.error?.code || e.code || '')), { status: q.status });
+                const e = await q.json().catch(() => ({})), code = e.error?.code || e.code || '';
+                if (code === 'catalog_limit_reached' && F.q) F.q.full = 1;
+                throw Object.assign(new Error('Valo HTTP ' + q.status + ' ' + code), { status: q.status, code });
               }
             };
             const norm = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), n0 = x => norm(String(x).split('/')[0]).replace(/ /g, '').replace(/^0+(?=.)/, '');
             const alike = (a, b) => { const g = x => { x = norm(x).replace(/ /g, ''); return [...Array(Math.max(0, x.length - 1))].map((_, i) => x.slice(i, i + 2)); }, A = g(a), B = g(b), n = A.length + B.length; let h = 0; for (const x of B) { const i = A.indexOf(x); if (i >= 0) { h++; A.splice(i, 1); } } return n ? 2 * h / n : 0; };
-            // offre gratuite : 250 fiches par mois, donc les envies puis les cartes les plus chères d'abord
-            const ids = Object.keys(meta).sort((a, b) => meta[b].w - meta[a].w || meta[b].t - meta[a].t).slice(0, 200), month = new Date(Date.parse(today) - 30 * 864e5).toISOString().slice(0, 10);
+            // Offre gratuite : 250 cartes différentes par mois, mais une carte déjà lue peut être relue sans compter.
+            // Chaque jour : les envies et les cartes à 20 € ou plus. Une fois par mois : les autres, la plus ancienne lecture d'abord.
+            const back = n => new Date(Date.parse(today) - n * 864e5).toISOString().slice(0, 10), month = back(30);
+            const frNM = id => { const h = F.c[id]?.h, d = h && Object.keys(h).sort().at(-1), q = d && h[d].NM; return q ? q[1] ?? q[0] : 0; };
+            const val = Object.fromEntries(Object.keys(meta).map(id => [id, Math.max(meta[id].t, frNM(id))]));
+            const all = Object.keys(meta).sort((a, b) => meta[b].w - meta[a].w || val[b] - val[a]), top = all.filter(x => meta[x].w || val[x] >= 20), low = all.filter(x => !top.includes(x));
+            let reset = '';
+            try {
+              const u = await fetch('https://api.valotcg.com/developer/v1/usage', { headers: { Authorization: 'Bearer ' + vk }, signal: AbortSignal.timeout(20000) });
+              if (u.ok) { const j = await u.json(); reset = String((j.data ?? j).resets_at || '').slice(0, 10); } else console.log('Prix français : compteur Valo indisponible, HTTP', u.status);
+            } catch (e) { console.log('Prix français : compteur Valo indisponible,', e.message); }
+            if (!/^\d{4}-\d\d-\d\d$/.test(reset)) reset = '';
+            if (!F.q || today >= F.q.r || (reset && reset > F.q.r && F.q.ok)) {
+              const first = !F.q, d = new Date(today); d.setUTCMonth(d.getUTCMonth() + 1, 1);
+              F.q = { r: reset || d.toISOString().slice(0, 10), i: first ? Object.values(F.c).filter(x => x.s).map(x => x.i) : [], c: first ? 80 : 0 };
+            } else if (reset) F.q.r = reset;
+            if (reset) F.q.ok = 1;
+            const seen = l => { for (const i of l) if (i != null && !F.q.i.includes(i)) F.q.i.push(i); };
+            const room = () => F.q.full ? 0 : 210 - F.q.i.length; // 40 places gardées pour les nouvelles cartes chères
             const prices = async list => {
+              const read = l => api('/cards/batch', { ids: l.map(x => String(F.c[x].i)) }), known = l => l.filter(x => F.q.i.includes(F.c[x].i));
+              if (F.q.full) list = known(list);
               for (let i = 0; i < list.length; i += 100) {
-                const part = list.slice(i, i + 100), a = await api('/cards/batch', { ids: part.map(x => String(F.c[x].i)) });
+                let part = list.slice(i, i + 100), a;
+                try { a = await read(part); } catch (e) {
+                  if (e.code !== 'catalog_limit_reached' || !(part = known(part)).length) { if (e.code === 'catalog_limit_reached') continue; throw e; }
+                  a = await read(part);
+                }
+                seen(part.map(x => F.c[x].i));
                 part.forEach((id, k) => {
                   const p = (a.items?.[k]?.prices || []).find(x => x.source === 'cardmarket' && x.metric === 'low' && x.market_language === 'fr' && (x.variant || 'default') === 'default' && x.status === 'available' && x.amount > 0);
                   F.c[id].s = today;
@@ -127,14 +153,15 @@ jobs:
                 });
               }
             };
-            // 1. prix des cartes déjà reconnues, 2. reconnaissance de nouvelles cartes, 3. leurs prix
+            // 1. prix du jour des cartes chères, 2. reconnaissance de nouvelles cartes, 3. leurs prix, 4. tour mensuel des autres
             F.e ??= {}; if (F.n?.d !== today) F.n = { d: today, c: 0 };
             let left = process.env.GITHUB_EVENT_NAME === 'push' ? 5 : 60; // un ajout de carte doit rester rapide
             try {
-              await prices(ids.filter(x => F.c[x] && F.c[x].s !== today));
+              await prices(top.filter(x => F.c[x] && F.c[x].s !== today));
               const pick = (l, m) => l.filter(x => (x.language || 'fr') === 'fr' && n0(x.printed_number || x.number) === n0(m.num) && alike(x.name, m.name) > .5);
-              for (const id of ids.filter(x => !F.c[x] && !(F.t[x] > month))) {
-                if (F.n.c >= 60 || left-- <= 0) break;
+              for (const id of all.filter(x => !F.c[x] && !(F.t[x] > month))) {
+                if (F.n.c >= 60 || left-- <= 0 || F.q.full || F.q.c >= 380) break;
+                if (low.includes(id) && room() <= 0) break; // les cartes chères sont en tête de liste
                 const m = meta[id]; let hit = null;
                 if (!(m.set in F.e)) {
                   const word = norm(m.set).split(' ').sort((a, b) => b.length - a.length)[0] || '', l = word.length > 1 ? (await api('/editions?' + new URLSearchParams({ game: 'pokemon', language: 'fr', q: word, page_size: 100 }))).items || [] : [];
@@ -143,21 +170,27 @@ jobs:
                 }
                 F.n.c++;
                 if (F.e[m.set]) {
-                  const l = (await api('/cards?' + new URLSearchParams({ game: 'pokemon', language: 'fr', edition_id: F.e[m.set], q: m.name.slice(0, 80), page_size: 10 }))).items || [];
+                  const l = (await api('/cards?' + new URLSearchParams({ game: 'pokemon', language: 'fr', edition_id: F.e[m.set], q: m.name.slice(0, 80), page_size: 10 }))).items || []; seen(l.map(x => x.card_id));
                   hit = pick(l, m)[0];
                 } else {
-                  const l = (await api('/analysis/identify?' + new URLSearchParams({ q: `${m.name} ${m.num} ${m.set}`.slice(0, 120), game: 'pokemon', language: 'fr' }))).candidates || [], ok = pick(l.map(x => x.card), m);
+                  const l = (await api('/analysis/identify?' + new URLSearchParams({ q: `${m.name} ${m.num} ${m.set}`.slice(0, 120), game: 'pokemon', language: 'fr' }))).candidates || [], ok = pick(l.map(x => x.card), m); seen(l.map(x => x.card?.card_id));
                   hit = ok.find(x => alike(x.edition?.name, m.set) > .6) || (/[a-z]/i.test(m.num) && ok.length === 1 ? ok[0] : null);
                 }
                 if (hit) F.c[id] = { i: hit.card_id, x: (hit.variants || []).includes('reverse') ? 1 : 0, h: {} }; else { F.t[id] = today; console.log('Prix français : pas de correspondance sûre pour', id); }
                 await wait(6500);
               }
             } catch (e) { console.log('Prix français :', e.message); }
-            try { await prices(ids.filter(x => F.c[x] && F.c[x].s !== today)); } catch (e) { console.log('Prix français :', e.message); }
+            try {
+              await prices(all.filter(x => F.c[x] && !F.c[x].s));
+              const due = low.filter(x => F.c[x] && F.c[x].s <= back(28)).sort((a, b) => F.c[a].s < F.c[b].s ? -1 : F.c[a].s > F.c[b].s ? 1 : 0);
+              const free = due.filter(x => F.q.i.includes(F.c[x].i)), more = due.filter(x => !free.includes(x)).slice(0, Math.max(0, room()));
+              await prices([...free, ...more]);
+            } catch (e) { console.log('Prix français :', e.message); }
             const K = rnd(32), iv = rnd(12), riv = rnd(12), apps = [];
             for (const p of pubs.slice(-5)) apps.push(b64(await S.encrypt('RSA-OAEP', await S.importKey('jwk', p, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']), K)));
             fs.writeFileSync('data/fr.json', JSON.stringify({ iv: b64(iv), data: b64(await S.encrypt({ name: 'AES-GCM', iv }, await aes(K), te.encode(JSON.stringify(F)))), r: { iv: b64(riv), k: b64(await S.encrypt({ name: 'AES-GCM', iv: riv }, robot, K)) }, apps }));
-            console.log(`Prix français : ${Object.values(F.c).filter(x => x.h[today]).length} carte(s) sur ${ids.length}`);
+            const priced = l => l.filter(x => Object.keys(F.c[x]?.h || {}).length).length;
+            console.log(`Prix français : ${priced(top)} carte(s) sur ${top.length} suivies chaque jour, ${priced(low)} sur ${low.length} suivies chaque mois ; ${F.q.i.length} fiches lues sur 250, remise à zéro le ${F.q.r}`);
           } catch (e) { console.log('Prix français :', e.message); }
           const FE = { Mint: 'NM', 'Near Mint': 'NM', Excellent: 'EX', Good: 'GD', 'Light Played': 'LP', Played: 'PL', Poor: 'PO' }, fv = q => q ? q[1] ?? q[0] : null;
 
