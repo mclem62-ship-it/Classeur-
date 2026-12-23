@@ -244,7 +244,7 @@ function pushT(g){if(demo||!gh.tok)return;dirty={g:[...(dirty?.g||[]),...[].conc
 async function flush(){clearTimeout(syT);if(!dirty||demo||!gh.tok)return;const d=dirty;try{if(await push(d.g)&&dirty===d){dirty=null;keepSync();try{localStorage.setItem('classeur.br','donnees')}catch{}}}catch(e){toast('Robot non synchronisé. '+ghErr(e))}}
 let rate=null;async function usd(){if(!rate)rate=(await get('https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR')).rates.EUR;return rate}
 let lastPT=0;async function pt(path){const w=lastPT+2100-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));lastPT=Date.now();return get('https://api.poketrace.com/v2/'+path,{'X-API-Key':apiKey})}
-async function upd(c){const j=await get(API+c.lang+'/cards/'+encodeURIComponent(c.id)),p=cmPrice(j,c.v),d=day(),pid=j.pricing?.cardmarket?.idProduct??j.variants_detailed?.map(x=>x.thirdParty?.cardmarket).find(x=>x>0);c.cm=pid>0?+pid:null;c.rar=j.rarity||'';if(p){c.sub=p.sub;delete p.sub;c.hist[d]={...c.hist[d],...p}}c.seen=d;c.none=!p;if(c.va)ref(c)}
+async function upd(c){const j=await get(API+c.lang+'/cards/'+encodeURIComponent(c.id)),p=cmPrice(j,c.v),d=day(),pid=j.pricing?.cardmarket?.idProduct??j.variants_detailed?.map(x=>x.thirdParty?.cardmarket).find(x=>x>0);c.cm=pid>0?+pid:null;c.rar=j.rarity||'';if(j.image)c.img=j.image;if(p){c.sub=p.sub;delete p.sub;c.hist[d]={...c.hist[d],...p}}c.seen=d;c.none=!p;if(c.va)ref(c)}
 async function updEb(c){const r=await pt('cards/'+encodeURIComponent(c.pt)),v=ebPrice(r.data||r),k=ratios((r.data||r).prices);if(Object.keys(k).length)c.k=k;if(v){const k=await usd();c.hist[day()]={...c.hist[day()],e:Math.round(v*k*100)/100}}c.ebSeen=day()}
 let again=false;async function refresh(force){if(busy)again=true;if(demo||busy||!cards.length)return;const d=day(),todo=cards.filter(c=>force||c.seen!==d||c.cm===undefined||c.rar===undefined);const eb=apiKey?cards.filter(c=>c.pt&&(force||c.ebSeen!==d)):[];
  if(!todo.length&&!eb.length)return status();busy=true;$('refresh').disabled=true;let n=0,ko=0,ek=0;const q=[...todo];
@@ -275,6 +275,8 @@ function chart(svg,S,o={}){const W=svg.clientWidth,H=+svg.getAttribute('height')
 
 /* ---------- vues ---------- */
 const img=c=>c.img?`<img class="im" loading="lazy" alt="" src="${esc(c.img)}/low.webp">`:`<span class="im">${esc(c.num)}</span>`;
+// image qui ne charge pas : un nouvel essai, puis le numéro à la place
+document.addEventListener('error',e=>{const i=e.target;if(i.tagName!=='IMG'||!i.classList.contains('im'))return;if(!i.dataset.r){i.dataset.r=1;const u=i.src;setTimeout(()=>{if(i.isConnected)i.src=u+'?r=1'},1500);return}const t=document.createElement('span');t.className='im';t.textContent='Image indisponible';i.replaceWith(t)},true);
 const big=c=>c.img?`<img class="im" alt="" src="${esc(c.img)}/high.webp">`:img(c);
 function pf(){const cards=pool();const ds=[...new Set(cards.flatMap(days))].sort(),l={};return ds.map(d=>{let s=0;cards.forEach((c,i)=>{const v=c.hist[d]?.t;if(v!=null)l[i]=v;s+=(l[i]||0)*c.qty*fac(c).f});return{x:ts(d),y:s}})}
 function top_(){$('pf').setAttribute('height',innerWidth<600?118:200);const p=cut(pf());chart($('pf'),[{n:'Valeur',c:'#14213a',p}],{bg:'#ffd12e',area:1});const v=p.length>1?pct(p[0].y,p.at(-1).y):null;$('delta').hidden=v==null;if(v!=null)$('delta').textContent=(v>=0?'▲ ':'▼ ')+sp(v)+' '+({7:'en 7 jours',30:'en 30 jours',365:'en 1 an',0:'depuis le début'})[range]}
@@ -516,7 +518,7 @@ $('demoOn').onclick=()=>{real=cards;demo=true;let z=7;const rnd=()=>(z=z*16807%2
  return{uid:i+1,id:'x',name,set,num,img:'',etat:['Near Mint','Excellent','Near Mint','Good'][i],qty:i===1?3:1,buy,hist,sales:[4,19,41].map(n=>{const x=new Date(t0);x.setDate(x.getDate()-n);return{d:day(x),p:Math.round(hist[day(x)].t*(1.05+rnd()*.15)*100)/100}})}});Object.assign(cards[3],{wish:true,qty:1,buy:null,dp:5,tp:90,sales:[]});cards.forEach((c,i)=>c.rar=['Illustration spéciale rare','Commune','Double rare','Hyper rare'][i]);tab='mine';render()};
 const ro=new ResizeObserver(()=>{if(pool().length)top_();if($('dCard').open)cchart()});ro.observe(document.body);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else boot()});
-const VER='20';$('ver').textContent='Version '+VER;
+const VER='21';$('ver').textContent='Version '+VER;
 async function fresh(){if(!location.protocol.startsWith('http'))return;try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=t.match(/const VER='(\d+)'/)?.[1];if(v&&+v>+VER){$('newBar').hidden=false;$('newGo').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch{}}
 let bl=0;async function boot(){if(Date.now()-bl<6e4)return;bl=Date.now();fresh();await pull();await pullFr().catch(()=>{});await refresh();flush();sendKey().then(()=>{if(!VAL)return pullFr()}).catch(()=>{}).then(()=>{if($('dSet').open)frStatus()})}
 render();boot();
