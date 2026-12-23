@@ -1,11 +1,18 @@
 # À placer dans le dépôt sous : .github/workflows/releve.yml
+# Les données vivent sur la branche « donnees », ce fichier doit être identique sur les deux branches.
 # Relève chaque jour les prix des cartes de data/cards.json et les ajoute à data/prices.json.
 name: Relevé des prix
 on:
   schedule:
     - cron: '23 5 * * *'
   workflow_dispatch:
+    inputs:
+      test:
+        description: Envoyer une alerte de test
+        type: boolean
+        default: false
   push:
+    branches: [donnees]
     paths: ['data/cards.json']
 permissions:
   contents: write
@@ -18,10 +25,13 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: donnees
       - name: Relever les prix
         env:
           POKETRACE_KEY: ${{ secrets.POKETRACE_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
+          TEST: ${{ inputs.test }}
         run: |
           node --input-type=module <<'EOF'
           import fs from 'node:fs';
@@ -92,6 +102,7 @@ jobs:
             if (o.al && o.al.p === (w.p || 0) && t > o.al.t * 0.95) continue; // déjà signalée
             alerts.push({ o, al: { t, p: w.p || 0 }, name: clean(w.n), line: `- **${clean(w.n)}** (${clean(w.e)}) : environ **${eur(est)}**, ${why}. ${w.fr ? 'Estimation pour la carte française.' : 'Cote toutes langues.'}` });
           }
+          if (process.env.TEST === 'true') alerts.push({ o: {}, name: 'TEST', line: '- **Ceci est un test.** Les vraies alertes arriveront de la même façon.' });
           if (alerts.length) {
             const [owner, repo] = process.env.GITHUB_REPOSITORY.split('/');
             const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/issues`, {
@@ -117,5 +128,5 @@ jobs:
           git add data/prices.json
           git diff --cached --quiet && exit 0
           git commit -m "Relevé des prix"
-          git pull --rebase
+          git pull --rebase -X theirs
           git push
