@@ -609,6 +609,36 @@ $('saveGh').onclick=async()=>{gh={repo:$('repo').value.trim().replace(/^https:\/
 $('openSet').onclick=()=>{drawRar();frStatus();grStatus();ET.forEach((e,i)=>$('co'+i).value=co[e]);$('repo').value=gh.repo;$('tok').value=gh.tok;$('key').value=apiKey;$('dSet').showModal()};
 $('saveKey').onclick=()=>{apiKey=$('key').value.trim();try{localStorage.setItem(KK,apiKey)}catch{}toast(apiKey?'Clé enregistrée. Ouvrez une carte pour la relier.':'Clé retirée.')};
 $('exp').onclick=()=>{if(demo)return toast("Quittez la démo pour exporter vos cartes.");const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(cards)],{type:'application/json'}));a.download=`classeur-${day()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+/*<scan*/
+/* ---------- scanner : reconnaissance par l'image (empreinte de 16 × 22 cases comparée au catalogue) ---------- */
+const SK={W:16,H:22,N:528};
+/* réduit une photo RGBA pour que la carte fasse environ 64 points de large */
+function skPrep(p,w,h){const n=w*h,Y=new Float32Array(n),B=new Float32Array(n),R=new Float32Array(n);for(let i=0,j=0;i<n;i++,j+=4){const r=p[j],g=p[j+1],b=p[j+2];Y[i]=.299*r+.587*g+.114*b;B[i]=b-Y[i];R[i]=r-Y[i]}return{w,h,Y,B,R}}
+/* empreinte brute de la carte placée en q={x,y (centre),s (largeur),r (angle),a (hauteur relative),u,v (perspective)} */
+function skGrid(I,q,F){const{w,h}=I,W=SK.W,H=SK.H,hh=q.s*88/63*(q.a||1),co=Math.cos(q.r||0),si=Math.sin(q.r||0),u=q.u||0,v=q.v||0;F.fill(0);const mx=w-1.001,my=h-1.001;
+ for(let j=0;j<H*2;j++){const b=(j+.5)/(H*2)-.5,cj=j>>1,rj=j>>2;for(let i=0;i<W*2;i++){const a=(i+.5)/(W*2)-.5,d=1+a*u+b*v,X=a/d*q.s,Z=b/d*hh;let x=q.x+X*co-Z*si,y=q.y+X*si+Z*co;x=x<0?0:x>mx?mx:x;y=y<0?0:y>my?my:y;const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,k=y0*w+x0,A=(1-fx)*(1-fy),C=fx*(1-fy),D=(1-fx)*fy,E=fx*fy;
+  F[cj*W+(i>>1)]+=I.Y[k]*A+I.Y[k+1]*C+I.Y[k+w]*D+I.Y[k+w+1]*E;const m=352+rj*8+(i>>2);F[m]+=I.B[k]*A+I.B[k+1]*C+I.B[k+w]*D+I.B[k+w+1]*E;F[m+88]+=I.R[k]*A+I.R[k+1]*C+I.R[k+w]*D+I.R[k+w+1]*E}}
+ let m=0,s=0;for(let i=0;i<352;i++){F[i]/=4;m+=F[i]}m/=352;for(let i=0;i<352;i++){F[i]-=m;s+=F[i]*F[i]}s=Math.sqrt(s/352)+6;for(let i=0;i<352;i++)F[i]/=s;
+ /* la dernière rangée ne compte que la moitié des points */
+ for(let c=352;c<528;c+=88){let t=0;for(let i=0;i<88;i++){F[c+i]/=16;t+=F[c+i]}t/=88;for(let i=0;i<88;i++)F[c+i]=(F[c+i]-t)/s}F.sd=s;return F}
+/* projection sur les D axes du modèle, puis norme 1 */
+function skProj(M,F,o){const{D,mean,P}=M;for(let d=0;d<D;d++)o[d]=0;for(let i=0;i<528;i++){const v=F[i]-mean[i],k=i*D;for(let d=0;d<D;d++)o[d]+=v*P[k+d]}let n=0;for(let d=0;d<D;d++)n+=o[d]*o[d];n=1/(Math.sqrt(n)||1);for(let d=0;d<D;d++)o[d]*=n;return o}
+/* meilleures fiches pour une empreinte : ajoute à la liste L les k premières */
+function skTop(X,o,k){const{D,n,V}=X,I=[],S=[];let lo=-9;for(let i=0,p=0;i<n;i++,p+=D){let s=0;for(let d=0;d<D;d+=4)s+=o[d]*V[p+d]+o[d+1]*V[p+d+1]+o[d+2]*V[p+d+2]+o[d+3]*V[p+d+3];if(s>lo||I.length<k){let j=I.length<k?I.length:k-1;while(j>0&&S[j-1]<s){S[j]=S[j-1];I[j]=I[j-1];j--}S[j]=s;I[j]=i;lo=S[S.length-1]}}return I.map((i,j)=>[i,S[j]/127])}
+const skDot=(X,i,o)=>{const p=i*X.D;let s=0;for(let d=0;d<X.D;d++)s+=o[d]*X.V[p+d];return s/127};
+/* essaie chaque cadrage, affine les plus prometteurs, puis compare une dernière fois à tout le catalogue */
+function skFind(M,X,I,poses,opt={}){const F=new Float32Array(528),o=new Float32Array(M.D),C=new Map();
+ for(const q of poses){skProj(M,skGrid(I,q,F),o);if(F.sd<14)continue;for(const[i,s]of skTop(X,o,3)){const c=C.get(i);if(!c||s>c.s)C.set(i,{i,s,q})}}
+ const L=[...C.values()].sort((a,b)=>b.s-a.s).slice(0,opt.k||8);if(!L.length)return[];
+ const ev=(i,q)=>{skProj(M,skGrid(I,q,F),o);return skDot(X,i,o)};
+ const ref=(c,n)=>{let st=[c.q.s*.04,c.q.s*.05,c.q.s*.05,.035,.03,.06,.06],K=['x','y','s','r','a','u','v'];c.q={a:1,u:0,v:0,r:0,...c.q};for(let t=0;t<n;t++){let up=0;for(let k=0;k<7;k++)for(const g of[1,-1]){const q={...c.q};q[K[k]]+=g*st[k];if(k===4&&Math.abs(q.a-1)>.12||k>4&&Math.abs(q[K[k]])>.3||k===3&&Math.abs(q.r)>.35)continue;const s=ev(c.i,q);if(s>c.s){c.s=s;c.q=q;up=1;break}}if(!up)st=st.map(x=>x*.5)}return c};
+ for(const c of L)ref(c,5);L.sort((a,b)=>b.s-a.s);const B=ref(L[0],6);
+ skProj(M,skGrid(I,B.q,F),o);const R=skTop(X,o,opt.n||12);R.q=B.q;return R}
+/* cadrages autour du cadre affiché à l'écran */
+function skNear(x,y,s){const L=[];for(const k of[.8,.9,1,1.1])for(const dx of[-.08,0,.08])for(const dy of[-.1,0,.1])for(const r of dx||dy?[0]:[-.08,0,.08])L.push({x:x+dx*s,y:y+dy*s,s:s*k,r});return L}
+/* cadrages sur toute une photo */
+function skWide(w,h){const L=[],m=Math.min(w,h*63/88);for(let s=m*1.02;s>m*.3;s/=1.13){const H=s*88/63,e=s*.13;const nx=Math.max(0,Math.ceil((w-s)/e)),ny=Math.max(0,Math.ceil((h-H)/e));for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++)L.push({x:nx?s/2+(w-s)*i/nx:w/2,y:ny?H/2+(h-H)*j/ny:h/2,s,r:0})}return L}
+/*scan>*/
 /* ---------- scanner : lecture du nom et du numéro sur l'appareil ---------- */
 const CDN='https://cdn.jsdelivr.net/npm/';let stream=null,reader=null,scanned=false,scanId=0;const camSay=m=>$('camMsg').textContent=m,HINT='Placez la carte dans le cadre, bien à plat et sans reflet.';
 function loadReader(){return reader??=(async()=>{if(!self.Tesseract)await new Promise((ok,ko)=>{const e=document.createElement('script');e.src=CDN+'tesseract.js@5.1.1/dist/tesseract.min.js';e.onload=ok;e.onerror=()=>{e.remove();ko(new Error('réseau'))};document.head.append(e)});

@@ -1,0 +1,52 @@
+# Tient à jour les empreintes des images de cartes, utilisées par le scanner de l'appli.
+# Chaque lundi : ajoute seulement les nouvelles cartes. « apprendre » refait tout et mesure la fiabilité.
+name: Images du scanner
+on:
+  schedule:
+    - cron: '41 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      apprendre:
+        description: Refaire tout le modèle
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: releve
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: main, path: app }
+      - uses: actions/checkout@v5
+        with: { ref: donnees, path: out }
+      - run: cd app/scan && npm init -y >/dev/null && npm i --no-audit --no-fund sharp@0.34
+      - uses: actions/cache@v4
+        if: inputs.apprendre
+        with: { path: img, key: "img-${{ github.run_id }}", restore-keys: img- }
+      - name: Apprendre
+        if: inputs.apprendre
+        run: |
+          pip install -q numpy scipy opencv-python-headless
+          rm -f img/aug.* img/clean.*
+          node app/scan/build.mjs app/index.html out img train
+          node app/scan/aug.mjs app/index.html img
+          python3 app/scan/train.py img out/data/scan-model.bin
+          rm -f out/data/scan-fr.bin out/data/scan-ja.bin img/aug.* img/clean.*
+      - name: Empreintes
+        run: node app/scan/build.mjs app/index.html out img
+      - name: Mesurer la fiabilité
+        if: inputs.apprendre
+        run: |
+          python3 app/scan/scenes.py img sc 900
+          node app/scan/eval.mjs app/index.html out sc img
+          rm -rf sc
+      - name: Publier
+        run: |
+          cd out && ls -la data
+          git config user.name releve-prix && git config user.email releve-prix@users.noreply.github.com
+          git add data/scan-*.bin && (git diff --cached --quiet || git commit -qm "Empreintes du scanner")
+          git pull -q --rebase origin donnees && git push -q origin HEAD:donnees

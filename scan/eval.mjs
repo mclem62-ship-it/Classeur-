@@ -1,0 +1,10 @@
+import fs from 'node:fs';import path from 'node:path';import{rgba,readModel,readIndex}from'./lib.mjs';
+const[,,HTML,OUT,SC]=process.argv,src=fs.readFileSync(HTML,'utf8'),C=new Function(src.slice(src.indexOf('/*<scan*/'),src.indexOf('/*scan>*/'))+';return{skPrep,skFind,skNear,skWide}')();
+const M=readModel(OUT+'/data/scan-model.bin'),X={fr:readIndex(OUT+'/data/scan-fr.bin'),ja:readIndex(OUT+'/data/scan-ja.bin')},S=JSON.parse(fs.readFileSync(SC+'/s.json')),J=JSON.parse(fs.readFileSync(process.argv[5]+'/list.json')),NM={fr:new Map(J.fr.map(c=>[c[0],c[1]])),ja:new Map(J.ja.map(c=>[c[0],c[1]]))};
+const pct=(a,p)=>a.sort((x,y)=>x-y)[Math.floor(a.length*p)]?.toFixed(3);const w=84,h=150;
+for(const mode of['cadre','photo','absente']){const st={},ok=[],ko=[],mg=[],mk=[];let ms=0,n=0;for(const[f,L,id,nm,lv]of S){if(mode==='photo'&&n>=150||mode==='absente'&&(lv===9||n>=200))continue;const I=C.skPrep(await rgba(SC+'/'+f,w,h),w,h);let x=X[L];
+  if(mode==='absente'){/* on retire du catalogue la carte et ses homonymes */const V=x.V.slice();x.ids.forEach((d,i)=>{if(d===id||NM[L].get(d)===nm)V.fill(0,i*x.D,(i+1)*x.D)});x={...x,V}}
+  const P=mode==='photo'?C.skWide(w,h):C.skNear(w/2,h*.44,w*.76),t=performance.now(),r=C.skFind(M,x,I,P);ms+=performance.now()-t;n++;const s=st[lv]??={n:0,un:0,nom:0,six:0,douze:0};s.n++;const k=r.findIndex(a=>x.ids[a[0]]===id),good=k===0||r[0]&&NM[L].get(x.ids[r[0][0]])===nm;if(k===0)s.un++;if(good)s.nom++;if(k>=0&&k<6)s.six++;if(k>=0)s.douze++;
+  const o=r.find(a=>NM[L].get(x.ids[a[0]])!==NM[L].get(x.ids[r[0]?.[0]]));const gap=r[0]?(r[0][1]-(o?.[1]??r.at(-1)[1])):0;(lv!==9&&good&&mode!=='absente'?ok:ko).push(r[0]?.[1]||0);(lv!==9&&good&&mode!=='absente'?mg:mk).push([r[0]?.[1]||0,gap])}
+ console.log('==',mode,'ms',Math.round(ms/n),JSON.stringify(st));console.log('score bon',pct(ok,.02),pct(ok,.1),pct(ok,.5),'| faux',pct(ko,.5),pct(ko,.9),pct(ko,.98));
+ for(const T of[.6,.65,.7,.75,.8,.85])for(const g of[0,.05,.1])console.log(' seuil',T,'écart',g,'| bons acceptés',(mg.filter(x=>x[0]>=T&&x[1]>=g).length/Math.max(1,mg.length)).toFixed(3),'| faux acceptés',mk.filter(x=>x[0]>=T&&x[1]>=g).length,'/',mk.length)}
